@@ -1,0 +1,45 @@
+# ── CRÍTICO: Sessões e credenciais do Telegram (NUNCA subir) ──
+*.session
+*.session-journal
+*.session-wal
+*.session-shm
+.env
+.env.*
+!.env.example
+thrudheim_config.json
+bunker_config.json
+
+# ── Estado da fila, checkpoints e relatórios locais ──
+thrudheim_queue.json
+bunker_queue.json
+jobs_state/
+cache_thrudheim/
+cache_bunker_i9/
+bunker_dna_*.json
+checkpoint_*.json
+mapa_topicos_*.json
+erros_reprocessar_*.json
+relatorio_*.json
+relatorio_*.txt
+catalogo_state_*.json
+historico_sessoes_*.json
+clone_*.json
+banner_custom.png
+
+# ── Python & Ambiente Virtual ──
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# ── Sistema Operacional & IDEs ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

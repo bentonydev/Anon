@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thrudheim</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="bg-layer"></div>
+  <div class="bg-vignette"></div>
+
+  <!-- ══ TELA DE LOGIN OBRIGATÓRIO ══ -->
+  <div class="login-gate" id="loginGate">
+    <div class="login-card">
+      <div class="login-title">THRUDHEIM // ACESSO</div>
+      <div class="login-sub">Autentique sua conta Telegram para carregar seus canais, grupos e tópicos.</div>
+
+      <div id="authStep1">
+        <label>Sessão (escolha existente ou digite um nome novo)</label>
+        <input type="text" id="lSession" list="sessionsDatalist" placeholder="Ex: minha_sessao" />
+        <datalist id="sessionsDatalist"></datalist>
+
+        <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+          <div>
+            <label>API ID (my.telegram.org)</label>
+            <input type="number" id="lApiId" placeholder="12345678" />
+          </div>
+          <div>
+            <label>API HASH</label>
+            <input type="text" id="lApiHash" placeholder="seu_api_hash" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px;" onclick="tryExistingSession()">
+          ⚡ Entrar com Sessão Salva
+        </button>
+
+        <div style="text-align:center;color:var(--muted);font-size:0.76rem;margin:13px 0 6px;">— ou fazer novo login —</div>
+
+        <label>Número de Telefone (com DDI, ex: +5584999999999)</label>
+        <input type="text" id="lPhone" placeholder="+55..." />
+        <button class="btn" style="width:100%;justify-content:center;margin-top:10px;" onclick="sendLoginCode()">
+          📩 Enviar Código no Telegram
+        </button>
+      </div>
+
+      <div id="authStepCode" style="display:none;">
+        <label>Código recebido no Telegram</label>
+        <input type="text" id="lCode" placeholder="Ex: 12345" />
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;" onclick="verifyCode()">
+          ✅ Confirmar Código
+        </button>
+        <button class="btn btn-sm" style="margin-top:8px;" onclick="resetAuthUI()">← Voltar</button>
+      </div>
+
+      <div id="authStep2FA" style="display:none;">
+        <label>Senha da Verificação em 2 Etapas (2FA)</label>
+        <input type="password" id="lPass" placeholder="Sua senha 2FA" />
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px;" onclick="verify2FA()">
+          🔓 Desbloquear Conta
+        </button>
+      </div>
+
+      <div id="authMsg" style="margin-top:12px;font-size:0.81rem;color:#fbbf24;"></div>
+    </div>
+  </div>
+
+  <!-- ══ APP PRINCIPAL ══ -->
+  <div class="container" id="mainApp" style="display:none;">
+    <div class="hero">
+      <div class="brand">
+        <h1>THRUDHEIM</h1>
+        <p>Clonagem Individual ou em Sequência • Seletor de Canais &amp; Tópicos • Escudo Anti-Ban</p>
+      </div>
+      <div class="pills">
+        <span class="pill"><span class="dot on"></span> <span id="userPill">Conectado</span></span>
+        <span class="pill"><span class="dot" id="dotShield"></span> <span id="shieldText">Pronto</span></span>
+        <button class="btn btn-sm" onclick="loadDialogs(true)">🔄 Atualizar Canais</button>
+        <label class="btn btn-sm" style="margin:0;cursor:pointer;">
+          🖼️ Fundo
+          <input type="file" accept="image/*" style="display:none" onchange="uploadBg(event)" />
+        </label>
+        <button class="btn btn-danger btn-sm" onclick="logoutAccount()">🚪 Trocar Conta</button>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Operações na Fila</div>
+        <div class="metric-val" id="mQueue">0</div>
+        <div class="metric-sub" id="mQueueSub">0 aguardando</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Velocidade Atual</div>
+        <div class="metric-val" id="mSpeed">0 <span style="font-size:0.82rem;color:var(--muted)">msg/min</span></div>
+        <div class="metric-sub" id="mEta">ETA: --</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Progresso Ativo</div>
+        <div class="metric-val" id="mDone">—</div>
+        <div class="metric-sub" id="mTopic">Em espera</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Controle da Sequência</div>
+        <div style="display:flex;gap:7px;margin-top:7px;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="startQueue()">▶ Iniciar Fila</button>
+          <button class="btn btn-warn btn-sm" id="btnPause" onclick="pauseQueue()">⏸ Pausar</button>
+          <button class="btn btn-danger btn-sm" onclick="stopQueue()">⏹ Parar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- ══ ESQUERDA: CONSTRUTOR VISUAL AMPLIADO ══ -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎯 Configurar Clone (Individual ou Fila)</span>
+          <span style="font-size:0.78rem;color:var(--muted);" id="dialogsCount">0 canais</span>
+        </div>
+
+        <!-- ORIGEM -->
+        <div class="picker-box">
+          <div class="picker-head">
+            <strong style="font-size:0.9rem;color:#7dd3fc;">1. ORIGEM (Canal / Grupo)</strong>
+            <button class="btn btn-sm" onclick="toggleManual('orig')">🔗 Link/ID manual</button>
+          </div>
+
+          <div id="origManualBox" style="display:none;gap:8px;margin-bottom:9px;">
+            <input type="text" id="origManualInput" placeholder="-100... ou https://t.me/+..." />
+            <button class="btn btn-sm btn-primary" onclick="selectManual('orig')">Carregar</button>
+          </div>
+
+          <div class="picker-selected" id="origSelectedBox" style="display:none;">
+            <div>
+              <strong id="origSelTitle"></strong>
+              <span class="kind-tag" id="origSelKind" style="margin-left:8px;"></span>
+            </div>
+            <button class="btn btn-sm" onclick="clearSelection('orig')">Trocar</button>
+          </div>
+
+          <div id="origSearchWrap">
+            <input type="text" id="origSearch" placeholder="🔍 Filtrar canais e grupos disponíveis na conta..." oninput="renderChatList('orig')" />
+            <div class="chat-list" id="origChatList"></div>
+          </div>
+
+          <!-- Tópicos da Origem -->
+          <div class="topics-box" id="origTopicsBox" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:0.82rem;color:#cbd5e1;font-weight:700;">Tópicos da Origem (<span id="origTopicsCount">0/0</span>)</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm" onclick="selectAllOriginTopics(true)">Selecionar Todos</button>
+                <button class="btn btn-sm" onclick="selectAllOriginTopics(false)">Limpar</button>
+              </div>
+            </div>
+            <input type="text" id="origTopicSearch" style="margin-top:8px;" placeholder="🔍 Filtrar tópicos da origem..." oninput="renderOriginTopics()" />
+            <div class="topics-grid" id="origTopicsGrid"></div>
+          </div>
+        </div>
+
+        <!-- DESTINO -->
+        <div class="picker-box">
+          <div class="picker-head">
+            <strong style="font-size:0.9rem;color:#6ee7b7;">2. DESTINO (Canal / Grupo)</strong>
+            <button class="btn btn-sm" onclick="toggleManual('dest')">🔗 Link/ID manual</button>
+          </div>
+
+          <div id="destManualBox" style="display:none;gap:8px;margin-bottom:9px;">
+            <input type="text" id="destManualInput" placeholder="-100... ou https://t.me/+..." />
+            <button class="btn btn-sm btn-primary" onclick="selectManual('dest')">Carregar</button>
+          </div>
+
+          <div class="picker-selected" id="destSelectedBox" style="display:none;">
+            <div>
+              <strong id="destSelTitle"></strong>
+              <span class="kind-tag" id="destSelKind" style="margin-left:8px;"></span>
+            </div>
+            <button class="btn btn-sm" onclick="clearSelection('dest')">Trocar</button>
+          </div>
+
+          <div id="destSearchWrap">
+            <input type="text" id="destSearch" placeholder="🔍 Filtrar canais e grupos de destino..." oninput="renderChatList('dest')" />
+            <div class="chat-list" id="destChatList"></div>
+          </div>
+
+          <!-- Modo de Tópicos no Destino -->
+          <div class="topics-box" id="destRoutingBox" style="display:none;">
+            <label style="margin-top:2px;">Como organizar no Grupo/Fórum de Destino?</label>
+            <select id="destModeSelect" onchange="renderDestRouting()">
+              <option value="mirror">✨ Espelhar tópicos (criar/reutilizar com mesmo nome e ícone)</option>
+              <option value="single">📌 Enviar tudo para 1 tópico específico do destino</option>
+              <option value="custom">🎛️ Personalizado (escolher destino de cada tópico)</option>
+            </select>
+
+            <div id="destSinglePanel" style="display:none;margin-top:10px;">
+              <select id="destSingleTopicSelect" onchange="toggleNewSingleInput()"></select>
+              <input type="text" id="destSingleNewName" style="display:none;margin-top:8px;" placeholder="Nome do novo tópico no destino..." />
+            </div>
+
+            <div id="destCustomPanel" style="display:none;">
+              <div class="map-rows" id="destCustomRows"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VELOCIDADE E OPÇÕES -->
+        <label>3. Perfil de Velocidade &amp; Segurança</label>
+        <select id="fSpeed">
+          <option value="turbo_seguro" selected>⚡ Turbo Seguro — Lotes de 25 msgs (Recomendado)</option>
+          <option value="velocidade_maxima">🚀 Velocidade Máxima — Lotes de 50 msgs (Conta Antiga)</option>
+          <option value="conservador">🛡️ Conservador — Lotes de 10 msgs (Conta Nova)</option>
+        </select>
+
+        <div class="checks">
+          <label class="chk"><input type="checkbox" id="cDrop" checked /> Ocultar Autor</label>
+          <label class="chk"><input type="checkbox" id="cIcons" checked /> Copiar Ícones</label>
+          <label class="chk"><input type="checkbox" id="cProfile" /> Copiar Foto/Bio</label>
+          <label class="chk"><input type="checkbox" id="cMedia" /> Só Mídias/Arqs</label>
+          <label class="chk"><input type="checkbox" id="cHash" /> Limpar #Tags (1x1)</label>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:12px;">
+          <button class="btn" style="flex:1;justify-content:center;padding:11px;" onclick="enqueueJob(false)">➕ Adicionar à Sequência</button>
+          <button class="btn btn-primary" style="flex:1;justify-content:center;padding:11px;" onclick="enqueueJob(true)">⚡ Clonar Agora</button>
+        </div>
+      </div>
+
+      <!-- ══ DIREITA: FILA E CONSOLE ══ -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>📋 Operações na Fila (Sequência)</span>
+            <span style="font-size:0.78rem;color:var(--muted);" id="queueCounter">0 operações</span>
+          </div>
+          <div class="queue-list" id="queueList">
+            <div style="color:var(--muted);font-size:0.85rem;padding:26px;text-align:center;">
+              Selecione Origem e Destino à esquerda para iniciar um clone ou montar uma fila em sequência.
+            </div>
+          </div>
+        </div>
+
+        <div class="console">
+          <div class="card-title" style="margin-bottom:8px;">
+            <span>🖥️ Telemetria em Tempo Real</span>
+            <button class="btn btn-sm" onclick="document.getElementById('logBox').innerHTML=''">Limpar</button>
+          </div>
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

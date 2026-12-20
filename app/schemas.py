@@ -27,6 +27,27 @@ class Verify2FAPayload(BaseModel):
 
 class InspectPayload(BaseModel):
     ref: str
+    auto_join: bool = True
+
+
+class JoinChatPayload(BaseModel):
+    ref: str
+
+
+class CreateChatPayload(BaseModel):
+    title: str
+    kind: str = "forum"  # "forum" | "channel" | "group"
+    about: str = ""
+    community_id: Optional[str] = None
+    community_visibility: str = "visible"  # "visible" | "hidden"
+
+
+class LinkCommunityPayload(BaseModel):
+    community_id: str
+    target_id: str
+    visibility: str = "visible"  # "visible" | "hidden"
+
+
 
 
 class JobPayload(BaseModel):
@@ -45,6 +66,8 @@ class JobPayload(BaseModel):
     clean_hashtags: bool = False
     drop_author: bool = True
     only_media: bool = False
+    pin_first_message: bool = False
+    community_note: str = ""
 
 
 class BgPayload(BaseModel):

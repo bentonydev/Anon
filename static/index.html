@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Thrudheim</title>
-  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=8" />
 </head>
 <body>
   <div class="bg-layer"></div>
@@ -123,13 +123,13 @@
         <!-- ORIGEM -->
         <div class="picker-box">
           <div class="picker-head">
-            <strong style="font-size:0.9rem;color:#7dd3fc;">1. ORIGEM (Canal / Grupo)</strong>
-            <button class="btn btn-sm" onclick="toggleManual('orig')">🔗 Link/ID manual</button>
+            <strong style="font-size:0.9rem;color:#7dd3fc;">1. ORIGEM (Canal / Grupo / Comunidade)</strong>
+            <button class="btn btn-sm" onclick="toggleManual('orig')">🔗 Link / @user / ID</button>
           </div>
 
           <div id="origManualBox" style="display:none;gap:8px;margin-bottom:9px;">
-            <input type="text" id="origManualInput" placeholder="-100... ou https://t.me/+..." />
-            <button class="btn btn-sm btn-primary" onclick="selectManual('orig')">Carregar</button>
+            <input type="text" id="origManualInput" placeholder="t.me/+..., t.me/canal, @user ou ID (entra automaticamente)" />
+            <button class="btn btn-sm btn-primary" onclick="selectManual('orig')">Entrar / Carregar</button>
           </div>
 
           <div class="picker-selected" id="origSelectedBox" style="display:none;">
@@ -140,8 +140,23 @@
             <button class="btn btn-sm" onclick="clearSelection('orig')">Trocar</button>
           </div>
 
+          <div id="origLinkedChatBox" class="linked-chat-bar" style="display:none;"></div>
+
+          <!-- Canais/Supergrupos dentro de uma Comunidade selecionada -->
+          <div id="origCommunityBox" class="community-box" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:0.84rem;color:#fcd34d;" id="origCommunityTitle">Comunidade</strong>
+                <span style="font-size:0.75rem;color:var(--muted);margin-left:6px;" id="origCommunityCount"></span>
+              </div>
+              <button class="btn btn-sm" onclick="closeCommunityView('orig')">← Voltar</button>
+            </div>
+            <input type="text" id="origCommunitySearch" placeholder="🔍 Filtrar canais/supergrupos desta comunidade..." oninput="renderCommunityList('orig')" />
+            <div class="chat-list" id="origCommunityList"></div>
+          </div>
+
           <div id="origSearchWrap">
-            <input type="text" id="origSearch" placeholder="🔍 Filtrar canais e grupos disponíveis na conta..." oninput="renderChatList('orig')" />
+            <input type="text" id="origSearch" placeholder="🔍 Filtrar canais, supergrupos e comunidades da conta..." oninput="renderChatList('orig')" />
             <div class="chat-list" id="origChatList"></div>
           </div>
 
@@ -162,13 +177,44 @@
         <!-- DESTINO -->
         <div class="picker-box">
           <div class="picker-head">
-            <strong style="font-size:0.9rem;color:#6ee7b7;">2. DESTINO (Canal / Grupo)</strong>
-            <button class="btn btn-sm" onclick="toggleManual('dest')">🔗 Link/ID manual</button>
+            <strong style="font-size:0.9rem;color:#6ee7b7;">2. DESTINO (Canal / Grupo / Comunidade)</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-ok" onclick="toggleCreateDest()">Criar Canal/Fórum</button>
+              <button class="btn btn-sm" onclick="toggleManual('dest')">🔗 Link / @user / ID</button>
+            </div>
           </div>
 
           <div id="destManualBox" style="display:none;gap:8px;margin-bottom:9px;">
-            <input type="text" id="destManualInput" placeholder="-100... ou https://t.me/+..." />
-            <button class="btn btn-sm btn-primary" onclick="selectManual('dest')">Carregar</button>
+            <input type="text" id="destManualInput" placeholder="t.me/+..., t.me/canal, @user ou ID (entra automaticamente)" />
+            <button class="btn btn-sm btn-primary" onclick="selectManual('dest')">Entrar / Carregar</button>
+          </div>
+
+          <div id="destCreateBox" class="create-dest-box" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <strong style="font-size:0.82rem;color:#a7f3d0;">Criar novo destino no Telegram</strong>
+              <button class="btn btn-sm" onclick="copyOriginNameToCreate()" title="Copiar nome da origem selecionada">📋 Usar nome da Origem</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;">
+              <div>
+                <label style="margin-top:0;">Tipo</label>
+                <select id="destCreateKind">
+                  <option value="forum" selected>💬 Grupo com Tópicos (Fórum)</option>
+                  <option value="channel">📢 Canal (Broadcast)</option>
+                  <option value="group">👥 Supergrupo (sem tópicos)</option>
+                </select>
+              </div>
+              <div>
+                <label style="margin-top:0;">Nome do Canal / Grupo</label>
+                <input type="text" id="destCreateTitle" placeholder="Ex: Backup Acervo" />
+              </div>
+            </div>
+            <label>Descrição / Bio (opcional)</label>
+            <input type="text" id="destCreateAbout" placeholder="Descrição opcional do canal ou grupo..." />
+
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-primary btn-sm" id="btnCreateDest" style="flex:1;justify-content:center;padding:9px;" onclick="createDestinationChat()">✅ Criar e Selecionar como Destino</button>
+              <button class="btn btn-sm" onclick="toggleCreateDest(false)">Cancelar</button>
+            </div>
           </div>
 
           <div class="picker-selected" id="destSelectedBox" style="display:none;">
@@ -179,8 +225,23 @@
             <button class="btn btn-sm" onclick="clearSelection('dest')">Trocar</button>
           </div>
 
+          <div id="destLinkedChatBox" class="linked-chat-bar" style="display:none;"></div>
+
+          <!-- Canais/Supergrupos dentro de uma Comunidade selecionada -->
+          <div id="destCommunityBox" class="community-box" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:0.84rem;color:#fcd34d;" id="destCommunityTitle">Comunidade</strong>
+                <span style="font-size:0.75rem;color:var(--muted);margin-left:6px;" id="destCommunityCount"></span>
+              </div>
+              <button class="btn btn-sm" onclick="closeCommunityView('dest')">← Voltar</button>
+            </div>
+            <input type="text" id="destCommunitySearch" placeholder="🔍 Filtrar canais/supergrupos desta comunidade..." oninput="renderCommunityList('dest')" />
+            <div class="chat-list" id="destCommunityList"></div>
+          </div>
+
           <div id="destSearchWrap">
-            <input type="text" id="destSearch" placeholder="🔍 Filtrar canais e grupos de destino..." oninput="renderChatList('dest')" />
+            <input type="text" id="destSearch" placeholder="🔍 Filtrar canais, supergrupos e comunidades de destino..." oninput="renderChatList('dest')" />
             <div class="chat-list" id="destChatList"></div>
           </div>
 
@@ -188,7 +249,7 @@
           <div class="topics-box" id="destRoutingBox" style="display:none;">
             <label style="margin-top:2px;">Como organizar no Grupo/Fórum de Destino?</label>
             <select id="destModeSelect" onchange="renderDestRouting()">
-              <option value="mirror">✨ Espelhar tópicos (criar/reutilizar com mesmo nome e ícone)</option>
+              <option value="mirror">Espelhar tópicos (criar/reutilizar com mesmo nome e ícone)</option>
               <option value="single">📌 Enviar tudo para 1 tópico específico do destino</option>
               <option value="custom">🎛️ Personalizado (escolher destino de cada tópico)</option>
             </select>
@@ -207,9 +268,9 @@
         <!-- VELOCIDADE E OPÇÕES -->
         <label>3. Perfil de Velocidade &amp; Segurança</label>
         <select id="fSpeed">
-          <option value="turbo_seguro" selected>⚡ Turbo Seguro — Lotes de 25 msgs (Recomendado)</option>
-          <option value="velocidade_maxima">🚀 Velocidade Máxima — Lotes de 50 msgs (Conta Antiga)</option>
-          <option value="conservador">🛡️ Conservador — Lotes de 10 msgs (Conta Nova)</option>
+          <option value="turbo_seguro" selected>⚡ Turbo Seguro — Lotes até 20 msgs + Partida Suave (Recomendado)</option>
+          <option value="velocidade_maxima">🚀 Velocidade Máxima — Lotes até 30 msgs (Conta Antiga)</option>
+          <option value="conservador">🛡️ Conservador — Lotes até 10 msgs (Conta Nova / Anti-Flood)</option>
         </select>
 
         <div class="checks">
@@ -218,6 +279,7 @@
           <label class="chk"><input type="checkbox" id="cProfile" /> Copiar Foto/Bio</label>
           <label class="chk"><input type="checkbox" id="cMedia" /> Só Mídias/Arqs</label>
           <label class="chk"><input type="checkbox" id="cHash" /> Limpar #Tags (1x1)</label>
+          <label class="chk"><input type="checkbox" id="cPinFirst" /> 📌 Fixar 1ª Msg</label>
         </div>
 
         <div style="display:flex;gap:10px;margin-top:12px;">
@@ -251,7 +313,44 @@
     </div>
   </div>
 
+  <!-- ══ MODAL: CONECTAR DESTINO À COMUNIDADE ANTES DE ENFILEIRAR / CLONAR ══ -->
+  <div class="modal-backdrop" id="communityLinkModal">
+    <div class="modal">
+      <div class="card-title" style="margin-bottom:6px;">
+        <span>🔗 Adicionar destino a uma Comunidade?</span>
+        <button class="btn btn-sm" onclick="closeCommunityModal()">✕</button>
+      </div>
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;" id="commModalDestInfo">
+        Deseja conectar o canal/grupo de destino a uma comunidade antes de continuar? (Opcional)
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <label style="margin:0;">Comunidades disponíveis na conta</label>
+        <button class="btn btn-sm" id="btnRefreshModalComms" onclick="refreshModalCommunities()">🔄 Atualizar</button>
+      </div>
+      <input type="text" id="commModalSearch" placeholder="🔍 Filtrar comunidades..." oninput="renderCommunityModalList()" />
+      <div class="chat-list modal-comm-list" id="commModalList"></div>
+
+      <div id="commModalVisWrap" style="margin-top:12px;">
+        <label style="margin-top:0;">Visibilidade do destino na comunidade</label>
+        <select id="commModalVis">
+          <option value="visible" selected>👁️ Visível na comunidade</option>
+          <option value="hidden">🙈 Oculto na comunidade</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn" style="flex:1;justify-content:center;padding:10px;" id="btnCommModalSkip" onclick="confirmCommunityModal(false)">
+          Não conectar (Seguir direto)
+        </button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center;padding:10px;" id="btnCommModalConnect" onclick="confirmCommunityModal(true)" disabled>
+          🔗 Conectar e Continuar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/app.js?v=8"></script>
 </body>
 </html>

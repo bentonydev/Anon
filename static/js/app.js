@@ -1,9 +1,15 @@
 let state = null;
 let dialogs = [];
+let communities = [];
 let origInfo = null;
 let destInfo = null;
+let origCommunity = null;
+let destCommunity = null;
 let selectedOrigTopicIds = new Set();
 let customMapState = {};
+let pendingEnqueue = null;
+let selectedModalCommunityId = null;
+let loadingDialogs = false;
 let ws = null;
 
 function toast(msg) {
@@ -64,7 +70,7 @@ async function tryExistingSession() {
       }),
     });
     if (res.status === 'authorized') {
-      setAuthMsg('Autenticado! Carregando canais...');
+      setAuthMsg('Autenticado! Iniciando aquecimento da conta...');
       await onLoggedIn();
     } else {
       setAuthMsg('Sessão ainda não autenticada. Informe seu telefone abaixo para receber o código.', true);
@@ -139,8 +145,11 @@ async function logoutAccount() {
   try {
     await api('/api/auth/logout', { method: 'POST' });
     dialogs = [];
+    communities = [];
     origInfo = null;
     destInfo = null;
+    origCommunity = null;
+    destCommunity = null;
     resetAuthUI();
     toast('Desconectado da sessão.');
   } catch (e) {}
@@ -149,23 +158,45 @@ async function logoutAccount() {
 async function onLoggedIn() {
   document.getElementById('loginGate').style.display = 'none';
   document.getElementById('mainApp').style.display = 'block';
-  await loadDialogs(false);
+  if (state && state.warmed_up) {
+    await loadDialogs(false);
+  } else {
+    const warmMsg = '<div style="padding:12px;color:#fcd34d;font-size:0.83rem;">🔥 Aquecendo conta antes de carregar os canais...</div>';
+    document.getElementById('origChatList').innerHTML = warmMsg;
+    document.getElementById('destChatList').innerHTML = warmMsg;
+  }
 }
 
 // ── CANAIS & TÓPICOS ──────────────────────────────────────────────────────────
 
+function kindTagClass(item) {
+  if (item.is_community || item.kind === 'Comunidade') return 'comunidade';
+  if (item.is_forum || item.kind === 'Fórum') return '';
+  if (item.kind === 'Supergrupo' || item.is_megagroup) return 'supergrupo';
+  if (item.kind === 'Canal' || item.is_broadcast) return 'canal';
+  return 'grupo';
+}
+
 async function loadDialogs(force = false) {
-  document.getElementById('origChatList').innerHTML =
-    '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Carregando canais e grupos...</div>';
-  document.getElementById('destChatList').innerHTML =
-    '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Carregando canais e grupos...</div>';
+  if (loadingDialogs) return;
+  loadingDialogs = true;
+  const msg = (state && state.warming_up)
+    ? '<div style="padding:12px;color:#fcd34d;font-size:0.83rem;">🔥 Aguardando aquecimento da conta finalizar para carregar canais...</div>'
+    : '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Carregando canais, supergrupos e comunidades...</div>';
+  document.getElementById('origChatList').innerHTML = msg;
+  document.getElementById('destChatList').innerHTML = msg;
   try {
     const res = await api(`/api/dialogs?force=${force ? 'true' : 'false'}`);
     dialogs = res.dialogs || [];
-    document.getElementById('dialogsCount').textContent = `${dialogs.length} canais/grupos`;
+    communities = res.communities || dialogs.filter(d => d.is_community);
+    document.getElementById('dialogsCount').textContent =
+      `${dialogs.length} chats (${communities.length} comunidades)`;
     renderChatList('orig');
     renderChatList('dest');
-  } catch (e) {}
+  } catch (e) {
+  } finally {
+    loadingDialogs = false;
+  }
 }
 
 function renderChatList(side) {
@@ -175,16 +206,17 @@ function renderChatList(side) {
     !q ||
     d.title.toLowerCase().includes(q) ||
     d.id.includes(q) ||
+    (d.kind || '').toLowerCase().includes(q) ||
     (d.username || '').toLowerCase().includes(q)
   );
   if (!filtered.length) {
     listEl.innerHTML =
-      '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Nenhum canal/grupo encontrado.</div>';
+      '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Nenhum canal, supergrupo ou comunidade encontrado.</div>';
     return;
   }
   const curId = side === 'orig' ? (origInfo && origInfo.id) : (destInfo && destInfo.id);
   listEl.innerHTML = filtered.map(d => {
-    const tagClass = d.is_forum ? '' : (d.kind === 'Canal' ? 'canal' : 'grupo');
+    const tagClass = kindTagClass(d);
     return `
       <div class="chat-item ${curId === d.id ? 'active' : ''}" onclick="selectChat('${side}', '${escapeHtml(d.id)}')">
         <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -197,75 +229,282 @@ function renderChatList(side) {
   }).join('');
 }
 
+function renderCommunityList(side) {
+  const comm = side === 'orig' ? origCommunity : destCommunity;
+  const listEl = document.getElementById(side + 'CommunityList');
+  if (!comm) return;
+  const q = (document.getElementById(side + 'CommunitySearch').value || '').toLowerCase().trim();
+  const all = comm.community_chats || [];
+  const filtered = all.filter(c =>
+    !q ||
+    c.title.toLowerCase().includes(q) ||
+    c.id.includes(q) ||
+    (c.kind || '').toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    listEl.innerHTML =
+      '<div style="padding:12px;color:var(--muted);font-size:0.83rem;">Nenhum canal/supergrupo encontrado nesta comunidade.</div>';
+    return;
+  }
+  listEl.innerHTML = filtered.map(c => {
+    const tagClass = kindTagClass(c);
+    const visTag = c.visible
+      ? ''
+      : '<span class="kind-tag hidden-tag" style="margin-left:4px;">Oculto</span>';
+    const joinTag = c.joined
+      ? ''
+      : '<span class="kind-tag join-tag" style="margin-left:4px;">Entrar e Selecionar</span>';
+    return `
+      <div class="chat-item" onclick="selectChat('${side}', '${escapeHtml(c.id)}', true)">
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <strong>${escapeHtml(c.title)}</strong>
+          <span class="chat-item-id">${escapeHtml(c.id)}</span>
+        </div>
+        <div style="display:flex;align-items:center;flex-shrink:0;">
+          <span class="kind-tag ${tagClass}">${escapeHtml(c.kind)}</span>
+          ${visTag}
+          ${joinTag}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function closeCommunityView(side) {
+  if (side === 'orig') {
+    origCommunity = null;
+  } else {
+    destCommunity = null;
+  }
+  document.getElementById(side + 'CommunityBox').style.display = 'none';
+  document.getElementById(side + 'SearchWrap').style.display = 'block';
+  renderChatList(side);
+}
+
 function toggleManual(side) {
   const el = document.getElementById(side + 'ManualBox');
-  el.style.display = el.style.display === 'flex' ? 'none' : 'flex';
+  const opening = el.style.display !== 'flex';
+  el.style.display = opening ? 'flex' : 'none';
+  if (side === 'dest' && opening) {
+    document.getElementById('destCreateBox').style.display = 'none';
+  }
+}
+
+function toggleCreateDest(forceState) {
+  const box = document.getElementById('destCreateBox');
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : box.style.display === 'none';
+  box.style.display = shouldOpen ? 'block' : 'none';
+  if (shouldOpen) {
+    document.getElementById('destManualBox').style.display = 'none';
+    const titleInput = document.getElementById('destCreateTitle');
+    if (origInfo && origInfo.title) {
+      titleInput.placeholder = `Ex: ${origInfo.title}`;
+    }
+    titleInput.focus();
+  }
+}
+
+function copyOriginNameToCreate() {
+  if (!origInfo || !origInfo.title) {
+    return toast('Selecione um canal ou grupo de Origem primeiro.');
+  }
+  document.getElementById('destCreateTitle').value = origInfo.title;
+  toast('📋 Nome da origem copiado!');
+}
+
+async function createDestinationChat() {
+  const titleEl = document.getElementById('destCreateTitle');
+  const aboutEl = document.getElementById('destCreateAbout');
+  const kindEl = document.getElementById('destCreateKind');
+  const btn = document.getElementById('btnCreateDest');
+
+  const title = titleEl.value.trim();
+  if (!title) {
+    titleEl.focus();
+    return toast('Digite um nome para o novo canal ou grupo.');
+  }
+
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Criando no Telegram...';
+  try {
+    const info = await api('/api/chats/create', {
+      method: 'POST',
+      body: JSON.stringify({
+        title,
+        kind: kindEl.value,
+        about: aboutEl.value.trim(),
+      }),
+    });
+
+    const dialogItem = {
+      id: info.id,
+      title: info.title,
+      kind: info.kind,
+      is_community: false,
+      is_forum: info.is_forum,
+      is_megagroup: info.is_megagroup,
+      is_broadcast: info.is_broadcast,
+      username: '',
+      participants: 1,
+      joined: true,
+    };
+    dialogs = [dialogItem, ...dialogs.filter(d => d.id !== info.id)];
+    document.getElementById('dialogsCount').textContent =
+      `${dialogs.length} chats (${communities.length} comunidades)`;
+    renderChatList('orig');
+    renderChatList('dest');
+
+    applySelectedChat('dest', info);
+    titleEl.value = '';
+    aboutEl.value = '';
+    toggleCreateDest(false);
+    toast(`✅ ${info.kind} "${info.title}" criado e selecionado como destino!`);
+  } catch (e) {
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
 }
 
 async function selectManual(side) {
   const val = document.getElementById(side + 'ManualInput').value.trim();
-  if (!val) return toast('Cole um link ou ID primeiro.');
-  await selectChat(side, val);
+  if (!val) return toast('Cole um link, @usuario ou ID primeiro.');
+  await selectChat(side, val, true);
 }
 
 function clearSelection(side) {
   if (side === 'orig') {
     origInfo = null;
+    origCommunity = null;
     selectedOrigTopicIds.clear();
     customMapState = {};
     document.getElementById('origSelectedBox').style.display = 'none';
+    document.getElementById('origLinkedChatBox').style.display = 'none';
+    document.getElementById('origCommunityBox').style.display = 'none';
     document.getElementById('origTopicsBox').style.display = 'none';
     document.getElementById('origSearchWrap').style.display = 'block';
   } else {
     destInfo = null;
+    destCommunity = null;
     document.getElementById('destSelectedBox').style.display = 'none';
+    document.getElementById('destLinkedChatBox').style.display = 'none';
+    document.getElementById('destCommunityBox').style.display = 'none';
     document.getElementById('destRoutingBox').style.display = 'none';
     document.getElementById('destSearchWrap').style.display = 'block';
   }
   renderChatList(side);
 }
 
-async function selectChat(side, ref) {
-  toast('Carregando detalhes e tópicos...');
+function renderLinkedChatBar(side, info) {
+  const bar = document.getElementById(side + 'LinkedChatBox');
+  if (!bar) return;
+  if (info && info.linked_chat) {
+    const lc = info.linked_chat;
+    bar.innerHTML = `
+      <span>🔗 ${escapeHtml(lc.kind)} vinculado: <strong>${escapeHtml(lc.title)}</strong></span>
+      <button class="btn btn-sm" onclick="selectChat('${side}', '${escapeHtml(lc.id)}', true)">Abrir ${escapeHtml(lc.kind)}</button>
+    `;
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+  }
+}
+
+function applySelectedChat(side, info) {
+  // Se o item selecionado for uma Comunidade, abre a lista de canais/supergrupos dela
+  if (info.is_community) {
+    if (side === 'orig') {
+      origCommunity = info;
+      origInfo = null;
+      document.getElementById('origSelectedBox').style.display = 'none';
+      document.getElementById('origTopicsBox').style.display = 'none';
+      document.getElementById('origLinkedChatBox').style.display = 'none';
+      document.getElementById('origSearchWrap').style.display = 'none';
+      document.getElementById('origManualBox').style.display = 'none';
+      document.getElementById('origCommunityTitle').textContent = info.title;
+      document.getElementById('origCommunityCount').textContent =
+        `${(info.community_chats || []).length} canal(is)/supergrupo(s)`;
+      document.getElementById('origCommunitySearch').value = '';
+      document.getElementById('origCommunityBox').style.display = 'block';
+      renderCommunityList('orig');
+    } else {
+      destCommunity = info;
+      destInfo = null;
+      document.getElementById('destSelectedBox').style.display = 'none';
+      document.getElementById('destRoutingBox').style.display = 'none';
+      document.getElementById('destLinkedChatBox').style.display = 'none';
+      document.getElementById('destSearchWrap').style.display = 'none';
+      document.getElementById('destManualBox').style.display = 'none';
+      document.getElementById('destCreateBox').style.display = 'none';
+      document.getElementById('destCommunityTitle').textContent = info.title;
+      document.getElementById('destCommunityCount').textContent =
+        `${(info.community_chats || []).length} canal(is)/supergrupo(s)`;
+      document.getElementById('destCommunitySearch').value = '';
+      document.getElementById('destCommunityBox').style.display = 'block';
+      renderCommunityList('dest');
+    }
+    toast(`Comunidade "${info.title}" aberta — escolha um canal ou supergrupo.`);
+    return;
+  }
+
+  if (side === 'orig') {
+    origInfo = info;
+    document.getElementById('origSelTitle').textContent = info.title;
+    document.getElementById('origSelKind').textContent = info.kind;
+    document.getElementById('origSelKind').className = 'kind-tag ' + kindTagClass(info);
+    document.getElementById('origSelectedBox').style.display = 'flex';
+    document.getElementById('origSearchWrap').style.display = 'none';
+    document.getElementById('origManualBox').style.display = 'none';
+    document.getElementById('origCommunityBox').style.display = 'none';
+    document.getElementById('origTopicSearch').value = '';
+
+    selectedOrigTopicIds = new Set((info.topics || []).map(t => t.id));
+    customMapState = {};
+    if (info.is_forum && info.topics.length) {
+      document.getElementById('origTopicsBox').style.display = 'block';
+      renderOriginTopics();
+    } else {
+      document.getElementById('origTopicsBox').style.display = 'none';
+    }
+  } else {
+    destInfo = info;
+    document.getElementById('destSelTitle').textContent = info.title;
+    document.getElementById('destSelKind').textContent = info.kind;
+    document.getElementById('destSelKind').className = 'kind-tag ' + kindTagClass(info);
+    document.getElementById('destSelectedBox').style.display = 'flex';
+    document.getElementById('destSearchWrap').style.display = 'none';
+    document.getElementById('destManualBox').style.display = 'none';
+    document.getElementById('destCreateBox').style.display = 'none';
+    document.getElementById('destCommunityBox').style.display = 'none';
+
+    if (info.is_forum) {
+      document.getElementById('destRoutingBox').style.display = 'block';
+      populateDestSingleSelect();
+    } else {
+      document.getElementById('destRoutingBox').style.display = 'none';
+    }
+  }
+  renderLinkedChatBar(side, info);
+  renderDestRouting();
+}
+
+async function selectChat(side, ref, autoJoin = true) {
+  toast('Carregando detalhes (entrando se necessário)...');
   try {
     const info = await api('/api/chats/inspect', {
       method: 'POST',
-      body: JSON.stringify({ ref: String(ref) }),
+      body: JSON.stringify({ ref: String(ref), auto_join: Boolean(autoJoin) }),
     });
-
-    if (side === 'orig') {
-      origInfo = info;
-      document.getElementById('origSelTitle').textContent = info.title;
-      document.getElementById('origSelKind').textContent = info.kind;
-      document.getElementById('origSelectedBox').style.display = 'flex';
-      document.getElementById('origSearchWrap').style.display = 'none';
-      document.getElementById('origManualBox').style.display = 'none';
-      document.getElementById('origTopicSearch').value = '';
-
-      selectedOrigTopicIds = new Set((info.topics || []).map(t => t.id));
-      customMapState = {};
-      if (info.is_forum && info.topics.length) {
-        document.getElementById('origTopicsBox').style.display = 'block';
-        renderOriginTopics();
-      } else {
-        document.getElementById('origTopicsBox').style.display = 'none';
-      }
-    } else {
-      destInfo = info;
-      document.getElementById('destSelTitle').textContent = info.title;
-      document.getElementById('destSelKind').textContent = info.kind;
-      document.getElementById('destSelectedBox').style.display = 'flex';
-      document.getElementById('destSearchWrap').style.display = 'none';
-      document.getElementById('destManualBox').style.display = 'none';
-
-      if (info.is_forum) {
-        document.getElementById('destRoutingBox').style.display = 'block';
-        populateDestSingleSelect();
-      } else {
-        document.getElementById('destRoutingBox').style.display = 'none';
-      }
+    if (!info.is_community && !dialogs.some(d => d.id === info.id)) {
+      dialogs = [info, ...dialogs];
+      document.getElementById('dialogsCount').textContent =
+        `${dialogs.length} chats (${communities.length} comunidades)`;
+      renderChatList('orig');
+      renderChatList('dest');
     }
-    renderDestRouting();
+    applySelectedChat(side, info);
   } catch (e) {}
 }
 
@@ -339,7 +578,7 @@ function renderDestRouting() {
     }
 
     const optsHtml = (curVal) => {
-      let h = `<option value="mirror" ${curVal === 'mirror' ? 'selected' : ''}>✨ Espelhar / Criar igual</option>`;
+      let h = `<option value="mirror" ${curVal === 'mirror' ? 'selected' : ''}>Espelhar / Criar igual</option>`;
       h += `<option value="new_custom" ${curVal.startsWith('new::') ? 'selected' : ''}>➕ Novo tópico com nome personalizado...</option>`;
       for (const dt of destTopics) {
         h += `<option value="${dt.id}" ${curVal === String(dt.id) ? 'selected' : ''}>📌 ${escapeHtml(dt.title)} (#${dt.id})</option>`;
@@ -379,7 +618,137 @@ function onCustomMapSelect(key, val) {
   renderDestRouting();
 }
 
-// ── ENFILEIRAR / CLONAR ───────────────────────────────────────────────────────
+// ── ENFILEIRAR / CLONAR + MODAL DE COMUNIDADE ─────────────────────────────────
+
+function openCommunityModal(startNow) {
+  selectedModalCommunityId = null;
+  document.getElementById('commModalSearch').value = '';
+  document.getElementById('commModalVis').value = 'visible';
+
+  const actionTxt = startNow ? 'iniciar a clonagem' : 'adicionar à fila';
+  document.getElementById('commModalDestInfo').innerHTML =
+    `Destino: <strong>${escapeHtml(destInfo.title)}</strong> (${escapeHtml(destInfo.kind)}) — ` +
+    `escolha uma comunidade abaixo (opcional) ou siga direto para ${actionTxt}.`;
+
+  document.getElementById('btnCommModalSkip').textContent =
+    startNow ? 'Não conectar (Clonar Agora)' : 'Não conectar (Adicionar à Fila)';
+  document.getElementById('btnCommModalConnect').textContent =
+    startNow ? '🔗 Conectar e Clonar Agora' : '🔗 Conectar e Adicionar à Fila';
+
+  renderCommunityModalList();
+  document.getElementById('communityLinkModal').classList.add('open');
+}
+
+function closeCommunityModal() {
+  document.getElementById('communityLinkModal').classList.remove('open');
+  pendingEnqueue = null;
+  selectedModalCommunityId = null;
+}
+
+function selectModalCommunity(commId) {
+  selectedModalCommunityId = selectedModalCommunityId === commId ? null : commId;
+  renderCommunityModalList();
+}
+
+function renderCommunityModalList() {
+  const listEl = document.getElementById('commModalList');
+  const q = (document.getElementById('commModalSearch').value || '').toLowerCase().trim();
+  const filtered = communities.filter(c =>
+    !q || c.title.toLowerCase().includes(q) || c.id.includes(q)
+  );
+
+  const btnConnect = document.getElementById('btnCommModalConnect');
+  btnConnect.disabled = !selectedModalCommunityId;
+
+  if (!filtered.length) {
+    listEl.innerHTML =
+      '<div style="padding:14px;color:var(--muted);font-size:0.82rem;text-align:center;">' +
+      (communities.length
+        ? 'Nenhuma comunidade corresponde ao filtro.'
+        : 'Nenhuma comunidade encontrada na conta. Clique em "Não conectar" para seguir direto.') +
+      '</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(c => {
+    const isSel = selectedModalCommunityId === c.id;
+    const roleTag = c.can_manage
+      ? '<span class="kind-tag comunidade">Comunidade</span>'
+      : '<span class="kind-tag hidden-tag">Sem admin</span>';
+    return `
+      <div class="chat-item ${isSel ? 'active' : ''}" onclick="selectModalCommunity('${escapeHtml(c.id)}')">
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <strong>${isSel ? '✓ ' : ''}${escapeHtml(c.title)}</strong>
+          <span class="chat-item-id">${escapeHtml(c.id)}</span>
+        </div>
+        ${roleTag}
+      </div>
+    `;
+  }).join('');
+}
+
+async function refreshModalCommunities() {
+  const btn = document.getElementById('btnRefreshModalComms');
+  btn.disabled = true;
+  btn.textContent = '⏳ Atualizando...';
+  try {
+    await loadDialogs(true);
+    renderCommunityModalList();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Atualizar';
+  }
+}
+
+async function confirmCommunityModal(shouldLink) {
+  if (!pendingEnqueue) return closeCommunityModal();
+
+  const btnSkip = document.getElementById('btnCommModalSkip');
+  const btnConnect = document.getElementById('btnCommModalConnect');
+  const prevConnectTxt = btnConnect.textContent;
+  btnSkip.disabled = true;
+  btnConnect.disabled = true;
+
+  try {
+    const jobData = pendingEnqueue;
+    if (shouldLink && selectedModalCommunityId) {
+      btnConnect.textContent = '⏳ Conectando à comunidade...';
+      const vis = document.getElementById('commModalVis').value || 'visible';
+      const linkRes = await api('/api/chats/link_community', {
+        method: 'POST',
+        body: JSON.stringify({
+          community_id: selectedModalCommunityId,
+          target_id: jobData.payload.destination,
+          visibility: vis,
+        }),
+      });
+      const visLabel = linkRes.visibility === 'hidden' ? 'Oculto' : 'Visível';
+      jobData.payload.community_note = `Comunidade: ${linkRes.community.title} (${visLabel})`;
+      toast(`✅ Conectado à comunidade "${linkRes.community.title}" (${visLabel})!`);
+    }
+
+    await api('/api/queue/add', {
+      method: 'POST',
+      body: JSON.stringify(jobData.payload),
+    });
+
+    const startNow = jobData.startNow;
+    closeCommunityModal();
+
+    toast(startNow ? '🚀 Operação iniciada!' : '➕ Adicionada à fila! Você já pode montar o próximo clone.');
+    if (startNow) {
+      await api('/api/queue/start', { method: 'POST' });
+    } else {
+      clearSelection('orig');
+      clearSelection('dest');
+    }
+  } catch (e) {
+  } finally {
+    btnSkip.disabled = false;
+    btnConnect.textContent = prevConnectTxt;
+    btnConnect.disabled = !selectedModalCommunityId;
+  }
+}
 
 async function enqueueJob(startNow) {
   if (!origInfo || !destInfo) return toast('Selecione Origem e Destino primeiro.');
@@ -404,9 +773,9 @@ async function enqueueJob(startNow) {
     ? Array.from(selectedOrigTopicIds)
     : [];
 
-  await api('/api/queue/add', {
-    method: 'POST',
-    body: JSON.stringify({
+  pendingEnqueue = {
+    startNow: Boolean(startNow),
+    payload: {
       origin: origInfo.id,
       origin_title: origInfo.title,
       destination: destInfo.id,
@@ -421,16 +790,12 @@ async function enqueueJob(startNow) {
       clean_hashtags: document.getElementById('cHash').checked,
       drop_author: document.getElementById('cDrop').checked,
       only_media: document.getElementById('cMedia').checked,
-    }),
-  });
+      pin_first_message: document.getElementById('cPinFirst').checked,
+      community_note: '',
+    },
+  };
 
-  toast(startNow ? '🚀 Operação iniciada!' : '➕ Adicionada à fila! Você já pode montar o próximo clone.');
-  if (startNow) {
-    await api('/api/queue/start', { method: 'POST' });
-  } else {
-    clearSelection('orig');
-    clearSelection('dest');
-  }
+  openCommunityModal(Boolean(startNow));
 }
 
 async function startQueue() { await api('/api/queue/start', { method: 'POST' }); }
@@ -476,18 +841,23 @@ function renderState(s) {
   const gate = document.getElementById('loginGate');
   const main = document.getElementById('mainApp');
   if (s.authenticated) {
-    const wasHidden = main.style.display === 'none';
     gate.style.display = 'none';
     main.style.display = 'block';
     document.getElementById('userPill').textContent = s.user ? s.user.name : 'Conectado';
-    if (wasHidden && !dialogs.length) loadDialogs(false);
+    if (s.warming_up && !dialogs.length && !loadingDialogs) {
+      const warmMsg = '<div style="padding:12px;color:#fcd34d;font-size:0.83rem;">🔥 Aquecendo conta antes de carregar os canais...</div>';
+      document.getElementById('origChatList').innerHTML = warmMsg;
+      document.getElementById('destChatList').innerHTML = warmMsg;
+    } else if (s.warmed_up && !dialogs.length && !loadingDialogs) {
+      loadDialogs(false);
+    }
   } else {
     gate.style.display = 'flex';
     main.style.display = 'none';
   }
 
   document.getElementById('dotShield').className =
-    'dot ' + (s.floodwait_left > 0 ? 'warn' : (s.running ? 'on' : ''));
+    'dot ' + ((s.floodwait_left > 0 || s.warming_up) ? 'warn' : ((s.running || s.warmed_up) ? 'on' : ''));
   document.getElementById('shieldText').textContent = s.shield_status;
   document.getElementById('btnPause').textContent = s.paused ? '▶ Retomar' : '⏸ Pausar';
 
@@ -511,7 +881,9 @@ function renderState(s) {
       `0 <span style="font-size:0.82rem;color:var(--muted)">msg/min</span>`;
     document.getElementById('mEta').textContent = `ETA: --`;
     document.getElementById('mDone').textContent = '—';
-    document.getElementById('mTopic').textContent = s.running ? 'Preparando próximo...' : 'Em espera';
+    document.getElementById('mTopic').textContent = s.warming_up
+      ? '🔥 Aquecendo conta...'
+      : (s.running ? 'Preparando próximo...' : 'Em espera');
   }
 
   const list = document.getElementById('queueList');

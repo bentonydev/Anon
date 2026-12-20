@@ -27,33 +27,53 @@ DEFAULT_CONFIG = {
     "session_name": os.getenv("TELEGRAM_SESSION", "minha_sessao"),
 }
 
+WARMUP_CONFIG = {
+    "enabled": True,
+    "step_delay_min": 2.2,
+    "step_delay_max": 3.8,
+    "dialogs_preview_limit": 40,
+    "final_cooldown": 4.0,
+}
+
 SPEED_PROFILES = {
     "conservador": {
         "label": "Conservador (Conta Nova)",
         "batch_size": 10,
-        "batch_delay": 1.8,
-        "single_delay": 0.45,
-        "pause_every": 400,
-        "pause_seconds": 35,
-        "topic_delay": 1.8,
+        "ramp_start_batch": 5,
+        "batch_delay": 2.6,
+        "single_delay": 0.65,
+        "pause_every": 250,
+        "pause_seconds": 40,
+        "topic_delay": 2.4,
+        "scan_wait": 1.5,
+        "max_mpm": 180,
+        "job_cooldown": 18,
     },
     "turbo_seguro": {
         "label": "Turbo Seguro (Recomendado)",
-        "batch_size": 25,
-        "batch_delay": 1.0,
-        "single_delay": 0.22,
-        "pause_every": 800,
-        "pause_seconds": 25,
-        "topic_delay": 1.2,
+        "batch_size": 20,
+        "ramp_start_batch": 8,
+        "batch_delay": 1.8,
+        "single_delay": 0.40,
+        "pause_every": 450,
+        "pause_seconds": 35,
+        "topic_delay": 1.8,
+        "scan_wait": 1.2,
+        "max_mpm": 380,
+        "job_cooldown": 12,
     },
     "velocidade_maxima": {
         "label": "Velocidade Máxima (Conta Antiga)",
-        "batch_size": 50,
-        "batch_delay": 0.65,
-        "single_delay": 0.14,
-        "pause_every": 1400,
-        "pause_seconds": 20,
-        "topic_delay": 1.0,
+        "batch_size": 30,
+        "ramp_start_batch": 10,
+        "batch_delay": 1.35,
+        "single_delay": 0.28,
+        "pause_every": 650,
+        "pause_seconds": 30,
+        "topic_delay": 1.5,
+        "scan_wait": 1.0,
+        "max_mpm": 580,
+        "job_cooldown": 10,
     },
 }
 
@@ -110,6 +130,14 @@ def fmt_eta(seconds: float) -> str:
     m, sec = divmod(rem, 60)
     if h > 0:
         return f"{h}h {m:02d}m"
+    if m > 0:
+        return f"{m}m {sec:02d}s"
+    return f"{sec}s"
+
+
+def fmt_min_sec(seconds: float) -> str:
+    s = max(0, int(round(seconds)))
+    m, sec = divmod(s, 60)
     if m > 0:
         return f"{m}m {sec:02d}s"
     return f"{sec}s"

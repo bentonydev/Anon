@@ -5,7 +5,9 @@ Aplicativo local web para clonagem individual ou em sequência de canais, grupos
 ## Recursos
 
 - **Login integrado no navegador:** autenticação via sessão salva ou telefone + código + 2FA sem editar código.
-- **Seletor visual de canais e tópicos:** lista os canais, grupos e fóruns da conta com busca em tempo real e painéis ampliados/redimensionáveis.
+- **Seletor visual de canais, supergrupos, fóruns e comunidades:** lista canais, supergrupos, fóruns e comunidades da conta com busca em tempo real, permitindo abrir uma comunidade para visualizar todos os canais/supergrupos internos (incluindo visíveis/ocultos e onde você ainda não entrou).
+- **Entrada automática para clonagem:** se você não estiver em um canal ou supergrupo (seja dentro de uma comunidade ou via link `t.me/+...`, `t.me/canal`, `@usuario`), o Thrudheim entra automaticamente para ler e clonar.
+- **Criação direta de destino e vínculo opcional à comunidade:** crie um **Grupo com Tópicos (Fórum)**, **Canal** ou **Supergrupo** direto na tela de Destino. Antes de entrar na fila ou iniciar a clonagem (telemetria), um modal opcional pergunta se você deseja conectar o destino a uma **Comunidade** disponível e se prefere deixá-lo **Visível** ou **Oculto**.
 - **Roteamento personalizado de tópicos:**
   - Escolher 1, vários ou todos os tópicos da origem.
   - No destino: espelhar automaticamente (com ícones), consolidar em 1 tópico (existente ou novo) ou mapear tópico a tópico.

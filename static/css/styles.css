@@ -193,6 +193,12 @@ body {
   box-shadow: 0 0 22px rgba(37, 99, 235, 0.35);
 }
 
+.btn-ok {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
 .btn-warn {
   background: rgba(217, 119, 6, 0.22);
   border-color: rgba(251, 191, 36, 0.45);
@@ -344,6 +350,14 @@ select:focus {
   font-size: 0.9rem;
 }
 
+.create-dest-box {
+  background: rgba(6, 78, 59, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
 .chat-list {
   min-height: 250px;
   max-height: 340px;
@@ -406,6 +420,50 @@ select:focus {
 .kind-tag.grupo {
   background: rgba(52, 211, 153, 0.18);
   color: #6ee7b7;
+}
+
+.kind-tag.supergrupo {
+  background: rgba(20, 184, 166, 0.2);
+  color: #5eead4;
+}
+
+.kind-tag.comunidade {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+.kind-tag.join-tag {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.kind-tag.hidden-tag {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.community-box {
+  background: rgba(120, 53, 15, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.linked-chat-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(14, 116, 144, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: #bae6fd;
 }
 
 /* Tópicos Chips & Custom Routing (AMPLIADOS) */
@@ -680,6 +738,38 @@ select:focus {
 
 .toast.show {
   display: block;
+}
+
+/* Modal Conectar Comunidade */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 4, 10, 0.78);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 150;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal {
+  width: 100%;
+  max-width: 540px;
+  background: var(--glass-strong);
+  border: 1px solid var(--border-bright);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 36px rgba(37, 99, 235, 0.2);
+}
+
+.modal-comm-list {
+  min-height: 120px;
+  max-height: 220px;
 }
 
 ::-webkit-scrollbar {

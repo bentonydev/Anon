@@ -13,8 +13,11 @@ from app.engine import ThrudheimEngine
 from app.schemas import (
     BgPayload,
     CheckAuthPayload,
+    CreateChatPayload,
     InspectPayload,
     JobPayload,
+    JoinChatPayload,
+    LinkCommunityPayload,
     SendCodePayload,
     Verify2FAPayload,
     VerifyCodePayload,
@@ -34,6 +37,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Thrudheim", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def no_cache_ui_middleware(request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -112,7 +125,8 @@ async def api_auth_logout(full: bool = False):
 @app.get("/api/dialogs")
 async def api_dialogs(force: bool = False):
     try:
-        return {"dialogs": await engine.fetch_dialogs(force=force)}
+        dialogs = await engine.fetch_dialogs(force=force)
+        return {"dialogs": dialogs, "communities": engine.communities_cache}
     except HTTPException:
         raise
     except Exception as e:
@@ -122,7 +136,47 @@ async def api_dialogs(force: bool = False):
 @app.post("/api/chats/inspect")
 async def api_inspect_chat(payload: InspectPayload):
     try:
-        return await engine.inspect_chat(payload.ref)
+        return await engine.inspect_chat(payload.ref, auto_join=payload.auto_join)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/chats/join")
+async def api_join_chat(payload: JoinChatPayload):
+    try:
+        return await engine.join_chat(payload.ref)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/chats/create")
+async def api_create_chat(payload: CreateChatPayload):
+    try:
+        return await engine.create_destination_chat(
+            title=payload.title,
+            kind=payload.kind,
+            about=payload.about,
+            community_id=payload.community_id,
+            community_visibility=payload.community_visibility,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/chats/link_community")
+async def api_link_community(payload: LinkCommunityPayload):
+    try:
+        return await engine.link_chat_to_community(
+            community_id=payload.community_id,
+            target_id=payload.target_id,
+            visibility=payload.visibility,
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -202,6 +256,7 @@ async def api_job_action(job_id: str, action: str):
             engine._job_ckpt_path(job_id),
             engine._job_map_path(job_id),
             engine._job_err_path(job_id),
+            engine._job_index_path(job_id),
         ):
             p.unlink(missing_ok=True)
         job["status"] = "queued"
@@ -238,6 +293,7 @@ async def api_queue_delete(job_id: str):
         engine._job_ckpt_path(job_id),
         engine._job_map_path(job_id),
         engine._job_err_path(job_id),
+        engine._job_index_path(job_id),
     ):
         p.unlink(missing_ok=True)
     await engine.push_state()

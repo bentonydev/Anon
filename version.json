@@ -1,0 +1,12 @@
+{
+  "version": "2.5.0",
+  "release_date": "2026-12-26",
+  "release_url": "https://github.com/bentonydev/Anon",
+  "download_url": "https://github.com/bentonydev/Anon/archive/refs/heads/main.zip",
+  "notes": [
+    "Capa de vídeo em qualidade máxima Full HD (cover 1920px 4:4:4 + thumb 320px Lanczos com nitidez).",
+    "Aviso automático de nova versão disponível e tutorial passo a passo para atualização local.",
+    "Tabela interativa de mapeamento Origem → Destino para subpastas no Google Drive.",
+    "Fila do Google Drive, marcador automático de subpasta no Telegram e avatar da conta conectada."
+  ]
+}

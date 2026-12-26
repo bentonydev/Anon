@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark" data-eco="false">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✕ — Google Drive &amp; Editor | Telegram Uploader Pro</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+  <!-- ======================== CENA VETORIAL LEVE ======================== -->
+  <div class="scene-layer" aria-hidden="true">
+    <div class="ambient-orb"></div>
+    <div class="ambient-orb-2"></div>
+
+    <svg id="sceneSvg" class="scene-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <path d="M0,760 Q360,690 760,745 T1440,720 L1440,900 L0,900 Z" fill="var(--ground-fill)" opacity="0.62" />
+
+      <g id="treeGroup" opacity="0.9">
+        <path
+          d="M118,900 C138,760 155,660 198,555 C235,465 215,380 285,295 C330,240 410,210 510,185
+             L495,212 C425,235 360,268 325,315 C285,370 296,445 278,525 C262,600 245,730 265,900 Z"
+          fill="var(--tree-trunk)"
+        />
+        <path d="M210,500 C145,450 92,415 24,385 L34,365 C106,390 165,425 224,468 Z" fill="var(--tree-trunk)" />
+        <path d="M262,380 C360,330 480,315 620,285 L616,304 C488,336 376,360 278,412 Z" fill="var(--tree-trunk-hi)" />
+        <path d="M280,305 C265,220 220,165 155,115 L178,108 C242,155 288,215 304,295 Z" fill="var(--tree-trunk-hi)" />
+
+        <g class="tree-canopy-sway">
+          <ellipse cx="140" cy="195" rx="175" ry="95" fill="var(--foliage-1)" opacity="0.86" />
+          <ellipse cx="330" cy="165" rx="200" ry="105" fill="var(--foliage-1)" opacity="0.84" />
+          <ellipse cx="525" cy="215" rx="165" ry="82" fill="var(--foliage-1)" opacity="0.8" />
+          <ellipse cx="85" cy="340" rx="140" ry="74" fill="var(--foliage-1)" opacity="0.84" />
+
+          <ellipse cx="185" cy="175" rx="150" ry="78" fill="var(--foliage-2)" opacity="0.9" />
+          <ellipse cx="370" cy="150" rx="168" ry="84" fill="var(--foliage-2)" opacity="0.9" />
+          <ellipse cx="565" cy="250" rx="140" ry="68" fill="var(--foliage-2)" opacity="0.86" />
+          <ellipse cx="115" cy="315" rx="115" ry="58" fill="var(--foliage-2)" opacity="0.88" />
+        </g>
+
+        <g class="tree-canopy-sway-2">
+          <ellipse cx="220" cy="152" rx="110" ry="52" fill="var(--foliage-3)" opacity="0.82" />
+          <ellipse cx="415" cy="135" rx="125" ry="56" fill="var(--foliage-3)" opacity="0.78" />
+          <ellipse cx="595" cy="235" rx="95" ry="44" fill="var(--foliage-3)" opacity="0.75" />
+          <ellipse cx="135" cy="296" rx="82" ry="38" fill="var(--foliage-3)" opacity="0.75" />
+          <circle cx="485" cy="308" r="36" fill="var(--foliage-3)" opacity="0.7" />
+          <circle cx="670" cy="276" r="42" fill="var(--foliage-2)" opacity="0.76" />
+        </g>
+      </g>
+
+      <g id="tigerScene" opacity="0.92">
+        <path d="M840,860 C855,792 925,758 1035,756 C1148,754 1235,786 1272,852 L1290,900 L820,900 Z" fill="var(--rock-1)" />
+        <path d="M890,825 C940,782 1030,768 1135,778 C1195,784 1232,808 1254,845 L1185,848 C1095,826 985,824 890,825 Z" fill="var(--rock-2)" opacity="0.7" />
+
+        <path class="tiger-tail" d="M1140,742 C1198,742 1238,712 1255,668 C1264,644 1284,644 1286,664 C1288,708 1236,766 1148,766 Z" fill="var(--tiger-body)" />
+        <g class="tiger-tail" fill="var(--tiger-stripe)">
+          <path d="M1202,732 L1214,748 L1204,752 L1192,736 Z" />
+          <path d="M1236,704 L1250,715 L1242,724 L1228,712 Z" />
+          <path d="M1260,670 L1278,676 L1274,686 L1256,680 Z" />
+        </g>
+
+        <g class="tiger-breathe">
+          <path d="M952,758 C955,692 982,638 1026,612 C1065,589 1126,605 1152,656 C1172,695 1170,742 1150,762 L952,762 Z" fill="var(--tiger-body)" />
+          <path d="M1072,610 C1118,612 1154,650 1164,705 C1168,728 1162,748 1148,762 L1090,762 C1106,725 1106,665 1072,610 Z" fill="var(--tiger-shade)" opacity="0.72" />
+          <path d="M968,756 C968,695 985,656 1014,638 C1030,665 1032,712 1026,756 Z" fill="var(--tiger-belly)" opacity="0.92" />
+          <path d="M944,764 C940,732 954,684 976,668 L1000,678 C986,706 984,740 992,766 Z" fill="var(--tiger-body)" />
+          <path d="M1006,766 C1006,734 1018,690 1036,675 L1056,688 C1044,715 1044,744 1052,766 Z" fill="var(--tiger-shade)" />
+          <ellipse cx="964" cy="766" rx="24" ry="11" fill="var(--tiger-belly)" />
+          <ellipse cx="1028" cy="768" rx="23" ry="11" fill="var(--tiger-body)" />
+
+          <path d="M978,616 C966,584 982,550 1016,544 C1050,538 1078,562 1074,598 C1070,628 1048,648 1016,648 C992,648 982,634 978,616 Z" fill="var(--tiger-body)" />
+          <path d="M984,562 L976,530 L1004,548 Z" fill="var(--tiger-body)" />
+          <path d="M986,554 L982,538 L996,548 Z" fill="var(--tiger-stripe)" />
+          <path d="M1044,546 L1068,528 L1066,562 Z" fill="var(--tiger-body)" />
+          <path d="M1050,548 L1062,538 L1062,554 Z" fill="var(--tiger-stripe)" />
+          <path d="M968,612 C968,596 984,588 1004,592 C1022,596 1026,618 1012,630 C994,640 970,630 968,612 Z" fill="var(--tiger-belly)" />
+          <polygon points="978,608 994,608 986,618" fill="var(--tiger-nose)" />
+
+          <ellipse cx="998" cy="584" rx="7" ry="4.5" transform="rotate(-8 998 584)" fill="var(--tiger-eye)" />
+          <ellipse cx="1032" cy="584" rx="7" ry="4.5" transform="rotate(8 1032 584)" fill="var(--tiger-eye)" />
+          <circle cx="997" cy="584" r="2.2" fill="#0b0c10" />
+          <circle cx="1031" cy="584" r="2.2" fill="#0b0c10" />
+
+          <g fill="var(--tiger-stripe)" opacity="0.9">
+            <path d="M1008,546 L1026,546 L1020,564 L1014,564 Z" />
+            <path d="M994,554 L1006,560 L1002,568 L990,562 Z" />
+            <path d="M1042,554 L1030,560 L1034,568 L1046,562 Z" />
+            <path d="M1054,596 L1072,592 L1070,602 L1052,604 Z" />
+            <path d="M1048,612 L1068,612 L1064,620 L1044,618 Z" />
+            <path d="M1046,620 C1062,642 1068,668 1062,692 C1054,672 1046,648 1034,628 Z" />
+            <path d="M1076,612 C1094,638 1102,672 1094,704 C1084,678 1076,646 1064,620 Z" />
+            <path d="M1108,622 C1126,648 1134,684 1126,718 C1116,690 1108,656 1096,630 Z" />
+            <path d="M1136,648 C1150,672 1156,704 1148,732 C1140,706 1132,680 1124,658 Z" />
+            <path d="M956,702 L982,708 L978,718 L952,712 Z" />
+            <path d="M950,726 L978,730 L976,740 L948,736 Z" />
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <canvas id="leafCanvas"></canvas>
+
+  <!-- ======================== CONTEÚDO INTERATIVO ======================== -->
+  <div class="app-root">
+    <!-- PORTAL DE DESBLOQUEIO (SE ABRIR /gdrive DIRETO) -->
+    <section id="gateView" class="gate-wrapper hidden">
+      <div class="gate-card">
+        <div class="gate-controls-bar">
+          <button id="gateVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão instalada e tutorial de atualização">
+            <span class="version-dot"></span>
+            <span class="version-label">v2.5.0</span>
+          </button>
+          <button id="gateEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco">
+            <span class="eco-dot"></span>
+            <span class="eco-label">Eco em 60s</span>
+          </button>
+          <button id="gateThemeToggle" class="theme-pill" type="button" title="Alternar tema de cor">
+            <span class="theme-dot"></span>
+            <span class="theme-label">Preto • Sakura</span>
+          </button>
+        </div>
+
+        <button id="xSealBtn" class="x-emblem-btn" type="button" title="Confirmar critério ✕">✕</button>
+        <h1 class="gate-title">Google Drive &amp; Editor</h1>
+        <p class="gate-sub">Confirme o símbolo ✕ e escolha manter ou trocar a conta Telegram</p>
+
+        <div class="field">
+          <label class="field-label" for="gateSymbol">Critério de Entrada (digite x ou clique no ✕)</label>
+          <input type="text" id="gateSymbol" value="✕" autocomplete="off" />
+        </div>
+
+        <div id="existingAccountBox" class="hidden">
+          <div class="list-card selected">
+            <div class="row" style="gap:10px;flex-wrap:nowrap;">
+              <img id="gateAccAvatar" class="account-avatar-sm hidden" alt="Foto da conta" />
+              <div>
+                <strong id="gateAccName">Conta conectada</strong>
+                <div style="font-size:12px;color:var(--text-muted)" id="gateAccMeta"></div>
+              </div>
+            </div>
+            <button class="btn btn-sm" id="btnSwitchAccount" type="button">Trocar conta</button>
+          </div>
+        </div>
+
+        <div id="registerAccountBox" class="hidden">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted);">CONECTAR / TROCAR CONTA TELEGRAM</span>
+            <button class="btn btn-sm hidden" id="btnKeepAccount" type="button">← Manter conta atual</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">API ID</label>
+              <input type="number" id="regApiId" placeholder="12345678" />
+            </div>
+            <div class="field">
+              <label class="field-label">Sessão</label>
+              <input type="text" id="regSession" value="conta_principal" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">API Hash</label>
+            <input type="password" id="regApiHash" placeholder="my.telegram.org" />
+          </div>
+          <div class="field">
+            <label class="field-label">Telefone (com DDI)</label>
+            <div class="row">
+              <input type="text" id="regPhone" placeholder="+5584999999999" style="flex:1" />
+              <button class="btn" id="btnSendCode" type="button">Enviar Código</button>
+            </div>
+          </div>
+          <div id="stepCode" class="field hidden">
+            <label class="field-label">Código do Telegram</label>
+            <div class="row">
+              <input type="text" id="regCode" placeholder="12345" style="flex:1" />
+              <button class="btn btn-accent" id="btnVerifyCode" type="button">Validar</button>
+            </div>
+          </div>
+          <div id="stepPassword" class="field hidden">
+            <label class="field-label">Senha 2FA</label>
+            <div class="row">
+              <input type="password" id="regPassword" placeholder="Sua senha 2FA" style="flex:1" />
+              <button class="btn btn-accent" id="btnVerifyPwd" type="button">Confirmar</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnUnlock" class="btn btn-accent btn-full" type="button" style="margin-top:8px;">
+          ✕ Entrar no Painel Google Drive
+        </button>
+        <a href="/?tab=local" class="btn btn-full" style="margin-top:8px;text-align:center;text-decoration:none;">
+          💾 Ir para Armazenamento Local
+        </a>
+        <div id="gateMsg" class="status-msg"></div>
+      </div>
+    </section>
+
+    <!-- PAINEL GOOGLE DRIVE + EDITOR -->
+    <main id="appView" class="app-shell hidden">
+      <header class="topbar">
+        <div class="brand">
+          <div id="topBrandIcon" class="brand-x">✕</div>
+          <div>
+            <div style="font-weight:700;letter-spacing:0.08em;">UPLOADER PRO • GOOGLE DRIVE</div>
+            <div style="font-size:11.5px;color:var(--text-muted)" id="topAccountInfo">Carregando conta...</div>
+            <div style="font-size:11px;color:var(--text-dim)" id="oauthUserSpan">Verificando conexão com o Drive...</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="source-switch" role="group" aria-label="Alternar origem de upload">
+            <a href="/?tab=local" class="source-switch-btn" title="Ir para upload com armazenamento local">💾 Local</a>
+            <button type="button" class="source-switch-btn active" onclick="switchMainTab('drive')" title="Interface Google Drive">☁️ Google Drive</button>
+          </div>
+
+          <span id="authModeBadge" class="badge accent">Drive: —</span>
+
+          <button id="topVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão do script e tutorial para atualizar">
+            <span class="version-dot"></span>
+            <span class="version-label">v2.5.0</span>
+          </button>
+
+          <button id="topEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco manualmente">
+            <span class="eco-dot"></span>
+            <span class="eco-label">Eco em 60s</span>
+          </button>
+
+          <button id="topThemeToggle" class="theme-pill" type="button">
+            <span class="theme-dot"></span>
+            <span class="theme-label">Preto • Sakura</span>
+          </button>
+
+          <button class="btn btn-sm" type="button" onclick="carregarTudo()">Atualizar</button>
+          <button class="btn btn-sm" type="button" onclick="bloquearConta()">Trocar / Bloquear</button>
+        </div>
+      </header>
+
+      <div id="updateBanner" class="update-banner hidden">
+        <div class="update-banner-info">
+          <div class="update-banner-icon">⬆</div>
+          <div>
+            <div class="update-banner-title" id="updateBannerTitle">Nova versão disponível!</div>
+            <div class="update-banner-sub" id="updateBannerSub">Há uma atualização disponível para o seu script local.</div>
+          </div>
+        </div>
+        <div class="update-banner-actions">
+          <button class="btn btn-sm btn-accent" type="button" onclick="openUpdateModal()">Ver Tutorial de Atualização</button>
+          <a id="updateBannerDownload" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Baixar Nova Versão</a>
+          <button class="btn btn-sm" type="button" onclick="dismissUpdateBanner()">Dispensar</button>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <button id="mainTabDrive" class="tab-btn active" type="button" onclick="switchMainTab('drive')">Google Drive → Telegram (com Editor)</button>
+        <button id="mainTabOrg" class="tab-btn" type="button" onclick="switchMainTab('org')">Organizar Telegram (Mensagens &amp; Editor)</button>
+      </nav>
+
+      <!-- ============ ABA 1: GOOGLE DRIVE ============ -->
+      <section id="panelDrive" class="tab-pane">
+        <div class="glass-panel" style="margin-bottom:18px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid var(--border);">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">1. Raiz do Google Drive &amp; Conexão</h2>
+            <div class="source-switch">
+              <a href="/?tab=local" class="source-switch-btn">💾 Local</a>
+              <button type="button" class="source-switch-btn active" onclick="switchMainTab('drive')">☁️ Google Drive</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="driveLink">Link da Pasta Raiz do Google Drive (ou ID)</label>
+            <div class="row">
+              <input type="text" id="driveLink" placeholder="https://drive.google.com/drive/folders/..." style="flex:1" />
+              <button id="btnScan" class="btn btn-accent" type="button" onclick="escanearDrive()">Conectar &amp; Escanear Drive</button>
+            </div>
+          </div>
+
+          <div id="scanSummary" class="gd-stats-row hidden"></div>
+
+          <div class="option-box" style="margin-top:12px;">
+            <details class="gd-details">
+              <summary>Configurar acesso a pastas privadas (OAuth2) ou API Key</summary>
+              <div class="vars-hint" style="margin-bottom:10px;">
+                Pastas abertas (<em>"Qualquer pessoa com o link"</em>) funcionam direto sem credencial.
+                Para <strong>pastas privadas, Compartilhados comigo, Drives Compartilhados ou pastas com +50 itens</strong>, conecte via OAuth2 ou informe uma API Key.
+              </div>
+              <div class="grid-2">
+                <div>
+                  <div class="field">
+                    <label class="field-label">Colar conteúdo do credentials.json (opcional)</label>
+                    <textarea id="credsJson" rows="3" placeholder='{"installed":{"client_id":"...","client_secret":"..."}}'></textarea>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label">OAuth Client ID</label>
+                      <input type="text" id="gdClientId" placeholder="xxxx.apps.googleusercontent.com" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label">OAuth Client Secret</label>
+                      <input type="password" id="gdClientSecret" placeholder="GOCSPX-..." />
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="field">
+                    <label class="field-label">API Key do Google Drive (opcional)</label>
+                    <input type="password" id="gdApiKey" placeholder="AIzaSy..." />
+                  </div>
+                  <div class="field">
+                    <label class="field-label">Redirect URI (Google Cloud)</label>
+                    <input type="text" id="gdRedirectUri" readonly value="http://127.0.0.1:8080/api/gdrive/oauth/callback" />
+                  </div>
+                  <div class="row" style="margin-top:10px;">
+                    <button class="btn btn-sm" type="button" onclick="salvarConfigDrive()">Salvar Credenciais</button>
+                    <button class="btn btn-accent btn-sm" type="button" onclick="iniciarOAuthDrive()">Conectar Conta Google</button>
+                    <button id="btnDisconnectOAuth" class="btn btn-danger btn-sm hidden" type="button" onclick="desconectarOAuthDrive()">Desconectar</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="glass-panel">
+            <h2 class="section-title">2. O que Baixar &amp; Enviar do Drive</h2>
+
+            <div class="field">
+              <label class="field-label" for="gdScopeSelect">Escopo do Google Drive</label>
+              <select id="gdScopeSelect" onchange="setScope(this.value)">
+                <option value="all" selected>Todo o Google Drive (todas as subpastas + raiz)</option>
+                <option value="subfolder">Uma Subpasta específica do Drive</option>
+              </select>
+            </div>
+
+            <div id="subfolderBox" class="option-box hidden">
+              <div class="field" style="margin-bottom:8px;">
+                <label class="field-label" for="subfolderFilter">Filtrar subpastas escaneadas</label>
+                <input type="text" id="subfolderFilter" placeholder="Digite parte do nome da subpasta..." oninput="renderSubfolders()" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label class="field-label" for="subfolderSelect">Subpasta selecionada</label>
+                <select id="subfolderSelect" class="gd-subselect" size="6" onchange="onSubfolderChange()"></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="fileFilter">Tipos de Arquivo</label>
+              <select id="fileFilter" onchange="renderDriveEditor()">
+                <option value="all">Todos os arquivos</option>
+                <option value="video_pdf">Apenas Vídeos e PDFs (+ textos .txt)</option>
+                <option value="video">Apenas Vídeos (+ textos .txt)</option>
+                <option value="pdf">Apenas PDFs (+ textos .txt)</option>
+              </select>
+            </div>
+
+            <div class="option-box">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>Manter cópia local após enviar</strong>
+                  <span>Por padrão apaga cada temporário após o envio (economiza disco e RAM)</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="keepLocalCopy" onchange="toggleLocalDir()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="switch-row" style="margin-top:10px;">
+                <div class="switch-meta">
+                  <strong>Apenas baixar do Drive para o PC</strong>
+                  <span>Baixa a raiz ou subpasta localmente sem enviar ao Telegram</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="onlyDownload" onchange="toggleLocalDir()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <div id="localDirBox" class="field hidden" style="margin-top:10px;margin-bottom:0;">
+                <label class="field-label" for="localSaveDir">Pasta local de destino (opcional)</label>
+                <input type="text" id="localSaveDir" placeholder="Vazio = ./downloads_gdrive/" />
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel" id="destCard">
+            <h2 class="section-title">3. Destino no Telegram</h2>
+
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="gdDestKindSelect">Tipo de Destino</label>
+                <select id="gdDestKindSelect" onchange="setDestKind(this.value)">
+                  <option value="forum" selected>Supergrupo com Tópicos (Fórum)</option>
+                  <option value="channel">Canal</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="gdDestModeSelect">Ação de Destino</label>
+                <select id="gdDestModeSelect" onchange="setDestMode(this.value)">
+                  <option value="create" selected>Criar Novo Destino</option>
+                  <option value="existing">Usar Grupo / Canal Existente</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="createDestBox">
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" for="newDestName">Nome do Novo Supergrupo / Canal</label>
+                  <input type="text" id="newDestName" placeholder="Automático (nome da pasta do Drive)" />
+                </div>
+                <div class="field" id="forumLayoutBox">
+                  <label class="field-label" for="forumLayout">Formato dos Tópicos</label>
+                  <select id="forumLayout">
+                    <option value="list" selected>Lista (Padrão Telegram)</option>
+                    <option value="tabs">Abas</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="existingDestBox" class="hidden">
+              <div class="field">
+                <label class="field-label" for="existingChatSelect">Supergrupo / Canal Existente</label>
+                <div class="row">
+                  <select id="existingChatSelect" onchange="onExistingChatChange()" style="flex:1"></select>
+                  <button class="btn" type="button" onclick="carregarDialogs()">Atualizar</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="topicConfigBox" class="option-box hidden">
+              <div class="field">
+                <label class="field-label" for="topicModeSelect">Tópico no Supergrupo</label>
+                <select id="topicModeSelect" onchange="toggleTopicMode()">
+                  <option value="create">Criar novo tópico com o nome da subpasta</option>
+                  <option value="existing">Usar um tópico existente</option>
+                </select>
+              </div>
+              <div id="newTopicNameBox" class="field" style="margin-bottom:0;">
+                <label class="field-label" for="newTopicName">Nome do Novo Tópico (opcional)</label>
+                <input type="text" id="newTopicName" placeholder="Automático (nome da subpasta)" />
+              </div>
+              <div id="existingTopicBox" class="field hidden" style="margin-bottom:0;">
+                <label class="field-label" for="existingTopicSelect">Selecione o Tópico Existente</label>
+                <select id="existingTopicSelect"></select>
+              </div>
+            </div>
+
+            <h2 class="section-title" style="margin-top:16px;">Ritmo, Bots &amp; Preset</h2>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="presetSelect">Padrão de Mensagens</label>
+                <select id="presetSelect"></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="speedProfile">Perfil Anti-Ban</label>
+                <select id="speedProfile">
+                  <option value="seguro">Seguro (Conservador)</option>
+                  <option value="equilibrado" selected>Equilibrado</option>
+                  <option value="turbo">Turbo (Rotação de Bots)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="option-box">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>Rotação de Bots MTProto</strong>
+                  <span>Alterna bots ativos; arquivos &gt;2 GB vão pela conta principal</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="useBots" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="switch-row" style="margin-top:8px;">
+                <div class="switch-meta">
+                  <strong>Tags # + Mini Tabelas + Tabela Geral</strong>
+                  <span>Cria índice com links das seções no destino</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="enableTables" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+              <label class="switch-row" style="margin-top:8px;">
+                <div class="switch-meta">
+                  <strong>Retomada Automática (progresso.db)</strong>
+                  <span>Pula arquivos já enviados antes mesmo de baixar novamente</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="useProgressDb" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABELA GRANDE DE MAPEAMENTO: SÓ APARECE QUANDO DESTINO = EXISTENTE -->
+        <div id="gdMappingPanel" class="glass-panel gd-map-panel hidden">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">
+              Tabela de Mapeamento — Origem (Subpastas do Drive) → Destino Existente (Tópico ou Canal)
+            </h2>
+            <span id="gdMapCountBadge" class="badge accent">0 selecionada(s)</span>
+          </div>
+
+          <div class="gd-map-toolbar">
+            <input type="text" id="gdMapSearch" placeholder="Filtrar subpastas de origem na tabela..." oninput="renderMappingTable()" style="flex:1;min-width:220px;" />
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm" type="button" onclick="toggleAllMappingRows()">Marcar / Desmarcar Todas</button>
+              <button class="btn btn-sm" type="button" onclick="applyMainDestToAllMappings()">Aplicar Destino Principal a Todas</button>
+              <button class="btn btn-sm" type="button" onclick="setAllMappingsCreateTopic()">1 Tópico Novo por Subpasta</button>
+            </div>
+          </div>
+
+          <div class="gd-map-table-wrap">
+            <table class="gd-map-table">
+              <thead>
+                <tr>
+                  <th style="width:52px;text-align:center;">Enviar</th>
+                  <th style="width:34%;">Subpasta de Origem (Google Drive)</th>
+                  <th style="width:30%;">Destino Existente (Supergrupo ou Canal)</th>
+                  <th style="width:36%;">Tópico de Destino / Modo de Envio</th>
+                </tr>
+              </thead>
+              <tbody id="gdMapTableBody">
+                <tr>
+                  <td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">
+                    Escaneie o link da raiz do Google Drive acima para preencher a tabela de origens e destinos.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-panel" style="margin-top:18px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">4. Mensagens, Legendas (.mp4 / Arquivos) &amp; Edição antes de Encaminhar</h2>
+            <span id="driveEditorCount" class="badge accent">0 item(ns)</span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <div class="field">
+                <label class="field-label" for="gdCaptionMode">Onde enviar o texto / mensagem</label>
+                <select id="gdCaptionMode">
+                  <option value="caption" selected>Na legenda do arquivo / .mp4 (com respectivo nome)</option>
+                  <option value="separate_before">Como mensagem de texto separada (antes do arquivo)</option>
+                  <option value="both">Mensagem separada acima + respectivo nome na legenda do .mp4</option>
+                </select>
+              </div>
+              <div class="option-box">
+                <label class="switch-row">
+                  <div class="switch-meta">
+                    <strong>Incluir o respectivo nome do arquivo / .mp4</strong>
+                    <span>Adiciona automaticamente o nome do arquivo na legenda/mensagem</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="gdIncludeFilename" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <label class="switch-row" style="margin-top:8px;">
+                  <div class="switch-meta">
+                    <strong>Enviar arquivos .txt / .md como mensagem</strong>
+                    <span>Publica o texto diretamente no Telegram em vez de anexo .txt</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="gdSendTxtAsMsg" checked onchange="renderDriveEditor()" />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <label class="switch-row" style="margin-top:8px;">
+                  <div class="switch-meta">
+                    <strong>Mesclar .txt homônimo na legenda do .mp4 / PDF</strong>
+                    <span>Ex.: 01_Aula.txt vai direto na legenda de 01_Aula.mp4</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="gdMergeTxtMedia" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <label class="switch-row" style="margin-top:8px;">
+                  <div class="switch-meta">
+                    <strong>Marcar nome da subpasta antes de enviar PDFs / vídeos</strong>
+                    <span>Reconhece a subpasta que contém o arquivo e envia o marcador no Telegram antes</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="gdMarkSubfolder" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <label class="switch-row" style="margin-top:8px;">
+                  <div class="switch-meta">
+                    <strong>Adicionar #hashtag clicável da subpasta no marcador</strong>
+                    <span>Ex.: #Aula_03_Citologia para localizar rapidamente no Telegram</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="gdSubfolderHashtag" />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+              </div>
+              <div class="grid-2" style="margin-top:8px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label class="field-label" for="gdSubfolderMarkerTpl">Modelo do Marcador de Subpasta</label>
+                  <input type="text" id="gdSubfolderMarkerTpl" value="📂 **{subpasta}**" placeholder="📂 **{subpasta}**" />
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label class="field-label" for="gdSubfolderMarkerFmt">Formato do Marcador</label>
+                  <select id="gdSubfolderMarkerFmt">
+                    <option value="none">Normal</option>
+                    <option value="blockquote">Citação (Blockquote)</option>
+                    <option value="b">Negrito</option>
+                    <option value="code">Código</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="vars-hint">
+                Variáveis: <code>{nome}</code> <code>{arquivo}</code> <code>{pasta}</code> <code>{indice}</code> <code>{tamanho}</code> <code>{duracao}</code> <code>{icon}</code>
+              </div>
+              <div class="field">
+                <label class="field-label" for="gdCustomTemplate">Modelo Global de Texto / Legenda (opcional)</label>
+                <input type="text" id="gdCustomTemplate" placeholder="Ex.: {icon} **{nome}** — {pasta}" />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" for="gdCustomFooter">Rodapé / Assinatura Fixa</label>
+                  <input type="text" id="gdCustomFooter" placeholder="Ex.: @MeuCanal" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="gdBlockFormat">Formato de Bloco</label>
+                  <select id="gdBlockFormat">
+                    <option value="none">Bloco: Normal</option>
+                    <option value="b">Bloco: Negrito</option>
+                    <option value="i">Bloco: Itálico</option>
+                    <option value="blockquote">Bloco: Citação</option>
+                    <option value="blockquote-expandable">Bloco: Citação Expansível</option>
+                    <option value="code">Bloco: Código</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="gdIntroMessage">Mensagem de Abertura Personalizada (opcional)</label>
+                <textarea id="gdIntroMessage" data-tg-editor rows="2" placeholder="Ex.: 📚 Módulo **{pasta}** — {total} itens"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <input type="text" id="gdEditorSearch" placeholder="Filtrar arquivos para editar texto/legenda antes de encaminhar..." oninput="renderDriveEditor()" style="flex:1" />
+            <button class="btn btn-sm" type="button" onclick="aplicarModeloDrive()">Aplicar Modelo nos Itens</button>
+            <button id="btnLoadDriveTxts" class="btn btn-sm" type="button" onclick="carregarTextosDrive()">Carregar Textos .txt/.md</button>
+          </div>
+
+          <div id="driveEditorList" class="gd-editor-list">
+            <div style="font-size:12px;color:var(--text-muted);padding:8px;">
+              Escaneie o link da raiz do Google Drive acima para visualizar e editar o texto/legenda de cada arquivo antes de encaminhar.
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:14px;">
+            <button id="btnStart" class="btn btn-accent" type="button" onclick="iniciarEnvioDrive()" style="flex:1;padding:12px;">
+              Iniciar Download &amp; Envio Agora
+            </button>
+            <button id="btnAddQueue" class="btn" type="button" onclick="adicionarNaFilaDrive()" style="padding:12px 16px;">
+              + Adicionar à Fila
+            </button>
+            <button id="btnStop" class="btn btn-danger" type="button" onclick="pararTarefa()" style="padding:12px 18px;" disabled>
+              Parar
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-panel" style="margin-top:18px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">5. Fila do Google Drive (Opcional)</h2>
+            <div class="row" style="gap:8px;">
+              <span id="gdQueueBadge" class="badge">0 na fila</span>
+              <button id="btnRunQueue" class="btn btn-accent btn-sm" type="button" onclick="executarFilaDrive()">▶ Executar Fila</button>
+              <button class="btn btn-sm" type="button" onclick="limparFilaDrive(true)">Limpar Concluídos</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="limparFilaDrive(false)">Limpar Tudo</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);">
+            Configure um link ou subpasta acima e clique em <strong>+ Adicionar à Fila</strong> para enfileirar vários Drives/subpastas em sequência automática.
+          </div>
+          <div id="gdQueueList" class="gd-queue-list">
+            <div style="font-size:12px;color:var(--text-muted);padding:8px;">Nenhum item na fila.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 2: ORGANIZAR TELEGRAM (COM EDITOR) ============ -->
+      <section id="panelOrg" class="tab-pane hidden">
+        <div class="grid-2">
+          <div class="glass-panel">
+            <h2 class="section-title">1. Origem no Telegram (Vídeos .mp4, PDFs e Mensagens)</h2>
+            <div class="field">
+              <label class="field-label" for="orgSourceSelect">Canal / Grupo de Origem</label>
+              <div class="row">
+                <select id="orgSourceSelect" onchange="carregarTopicosOrigemOrg()" style="flex:1"></select>
+                <button id="btnOrgPreview" class="btn btn-accent" type="button" onclick="carregarPreviewOrganizar()">Carregar Aulas &amp; Mensagens</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="orgTopicSelect">Tópico (ou origem completa)</label>
+              <select id="orgTopicSelect">
+                <option value="">Origem completa (todos os tópicos)</option>
+              </select>
+            </div>
+            <div class="option-box">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>Incluir mensagens de texto da origem</strong>
+                  <span>Envia mensagens de texto puro na ordem cronológica junto com vídeos .mp4 e PDFs</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgIncludeText" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+            <div id="orgPreviewStats" class="gd-stats-row hidden"></div>
+          </div>
+
+          <div class="glass-panel">
+            <h2 class="section-title">2. Destino &amp; Personalização das Legendas</h2>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="orgDestKind">Destino Organizado</label>
+                <select id="orgDestKind">
+                  <option value="forum">Novo Supergrupo com Tópicos (Fórum)</option>
+                  <option value="channel">Novo Canal</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="orgDestName">Nome do Novo Destino</label>
+                <input type="text" id="orgDestName" placeholder="Automático (origem ou tópico)" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="orgCaptionMode">Onde enviar o texto / legenda de cada .mp4 ou PDF</label>
+              <select id="orgCaptionMode">
+                <option value="caption" selected>Na legenda do arquivo / .mp4 (com respectivo nome)</option>
+                <option value="separate_before">Como mensagem de texto separada (antes do arquivo)</option>
+                <option value="both">Mensagem separada acima + respectivo nome na legenda do .mp4</option>
+              </select>
+            </div>
+            <div class="option-box">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>Incluir o respectivo nome do arquivo / .mp4</strong>
+                  <span>Garante o nome do vídeo/PDF na legenda ou mensagem personalizada</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgIncludeFilename" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field">
+                <label class="field-label" for="orgCustomTemplate">Modelo Global (opcional)</label>
+                <input type="text" id="orgCustomTemplate" placeholder="Ex.: {icon} **{nome}**" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="orgCustomFooter">Rodapé Fixo (opcional)</label>
+                <input type="text" id="orgCustomFooter" placeholder="Ex.: @MeuCanal" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="orgBlockFormat">Formato de Bloco</label>
+                <select id="orgBlockFormat">
+                  <option value="none">Bloco: Normal</option>
+                  <option value="b">Bloco: Negrito</option>
+                  <option value="i">Bloco: Itálico</option>
+                  <option value="blockquote">Bloco: Citação</option>
+                  <option value="blockquote-expandable">Bloco: Citação Expansível</option>
+                  <option value="code">Bloco: Código</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="orgIntroMessage">Mensagem Inicial (opcional)</label>
+                <input type="text" id="orgIntroMessage" placeholder="Ex.: Acervo organizado — {pasta}" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABELA GRANDE DE MAPEAMENTO: SÓ APARECE QUANDO DESTINO = EXISTENTE -->
+        <div id="gdMappingPanel" class="glass-panel gd-map-panel hidden">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">
+              Tabela de Mapeamento — Origem (Subpastas do Drive) → Destino Existente (Tópico ou Canal)
+            </h2>
+            <span id="gdMapCountBadge" class="badge accent">0 selecionada(s)</span>
+          </div>
+
+          <div class="gd-map-toolbar">
+            <input type="text" id="gdMapSearch" placeholder="Filtrar subpastas de origem na tabela..." oninput="renderMappingTable()" style="flex:1;min-width:220px;" />
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm" type="button" onclick="toggleAllMappingRows()">Marcar / Desmarcar Todas</button>
+              <button class="btn btn-sm" type="button" onclick="applyMainDestToAllMappings()">Aplicar Destino Principal a Todas</button>
+              <button class="btn btn-sm" type="button" onclick="setAllMappingsCreateTopic()">1 Tópico Novo por Subpasta</button>
+            </div>
+          </div>
+
+          <div class="gd-map-table-wrap">
+            <table class="gd-map-table">
+              <thead>
+                <tr>
+                  <th style="width:52px;text-align:center;">Enviar</th>
+                  <th style="width:34%;">Subpasta de Origem (Google Drive)</th>
+                  <th style="width:30%;">Destino Existente (Supergrupo ou Canal)</th>
+                  <th style="width:36%;">Tópico de Destino / Modo de Envio</th>
+                </tr>
+              </thead>
+              <tbody id="gdMapTableBody">
+                <tr>
+                  <td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">
+                    Escaneie o link da raiz do Google Drive acima para preencher a tabela de origens e destinos.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-panel" style="margin-top:18px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+            <h2 class="section-title" style="border:none;margin:0;padding:0;">3. Editar Mensagens e Legendas antes de Encaminhar</h2>
+            <span id="orgEditorCount" class="badge accent">0 item(ns)</span>
+          </div>
+          <div class="row">
+            <input type="text" id="orgEditorSearch" placeholder="Filtrar vídeos, PDFs ou mensagens para editar..." oninput="renderOrgEditor()" style="flex:1" />
+            <button class="btn btn-sm" type="button" onclick="aplicarModeloOrg()">Aplicar Modelo nos Itens</button>
+          </div>
+          <div id="orgEditorList" class="gd-editor-list">
+            <div style="font-size:12px;color:var(--text-muted);padding:8px;">
+              Selecione uma origem acima e clique em <strong>Carregar Aulas &amp; Mensagens</strong> para editar cada texto antes de encaminhar.
+            </div>
+          </div>
+          <div class="row" style="margin-top:14px;">
+            <button id="btnStartOrg" class="btn btn-accent" type="button" onclick="iniciarOrganizarPersonalizado()" style="flex:1;padding:12px;">
+              Encaminhar Organizado com Textos Editados
+            </button>
+            <button id="btnStopOrg" class="btn btn-danger" type="button" onclick="pararTarefa()" style="padding:12px 18px;" disabled>
+              Parar
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MONITOR EM TEMPO REAL ============ -->
+      <div class="glass-panel" style="margin-top:18px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <h2 class="section-title" style="border:none;margin:0;padding:0;">Monitor em Tempo Real</h2>
+          <div class="row">
+            <span class="badge" id="statPhase">Aguardando</span>
+            <span class="badge accent" id="statSpeed">0.00 MB/s</span>
+            <span class="badge" id="statCounts">0 / 0</span>
+          </div>
+        </div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text-muted);" id="statCurrentFile">Pronto para iniciar</div>
+        <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+        <div class="console-box" id="consoleLog"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL DE ATUALIZAÇÃO & TUTORIAL LOCAL -->
+  <div id="updateModal" class="update-modal-backdrop hidden" onclick="if(event.target===this) closeUpdateModal()">
+    <div class="update-modal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+      <div class="update-modal-header">
+        <div>
+          <div class="update-modal-title" id="updateModalTitle">Atualização do Script Local &amp; Tutorial</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Verifique novas versões e atualize seu script sem perder sessões nem configurações</div>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="closeUpdateModal()">Fechar ✕</button>
+      </div>
+
+      <div class="update-modal-body">
+        <div class="update-version-grid">
+          <div class="update-stat-box">
+            <div class="update-stat-label">Versão Local Instalada</div>
+            <div class="update-stat-val" id="updCurrentVer">v2.5.0</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updCurrentDate">—</div>
+          </div>
+          <div class="update-stat-box">
+            <div class="update-stat-label">Última Versão Disponível</div>
+            <div class="update-stat-val accent" id="updLatestVer">v2.5.0</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updStatusText">Clique em Verificar Agora</div>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div class="row" style="gap:8px;">
+            <button class="btn btn-sm btn-accent" id="btnCheckUpdateNow" type="button" onclick="checkAppVersion(true)">🔄 Verificar Agora</button>
+            <a id="updModalDownloadBtn" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">⬇ Baixar Nova Versão</a>
+            <a id="updModalReleaseBtn" class="btn btn-sm hidden" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">📄 Ver Release</a>
+          </div>
+          <span id="updCheckMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+        </div>
+
+        <div id="updNotesBox" class="option-box" style="margin:0;">
+          <strong style="font-size:12.5px;" id="updNotesTitle">Novidades desta versão</strong>
+          <ul id="updNotesList" class="update-notes-list"></ul>
+        </div>
+
+        <div class="option-box" style="margin:0;">
+          <label class="field-label" for="updCheckUrlInput">Origem de Verificação Automática (GitHub ou link direto version.json)</label>
+          <div class="row" style="gap:8px;">
+            <input type="text" id="updCheckUrlInput" placeholder="Ex: https://github.com/usuario/repo ou https://.../version.json" style="flex:1;" />
+            <button class="btn btn-sm btn-accent" id="btnSaveUpdateUrl" type="button" onclick="saveUpdateCheckUrl()">Salvar &amp; Checar</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+            Quando preenchido, o script avisa automaticamente no topo sempre que houver uma versão maior disponível.
+          </div>
+        </div>
+
+        <div class="tutorial-section">
+          <div style="font-weight:700;font-size:13.5px;color:var(--text);">📘 Tutorial Passo a Passo para Atualizar o Script Local</div>
+
+          <div class="tutorial-warn-box">
+            <strong>⚠️ NÃO apague seus arquivos de dados e login!</strong><br />
+            Mantenha intactos: <code>config.json</code>, <code>gdrive_token.json</code>, <code>credentials.json</code>, a pasta <code>sessoes/</code> e o banco <code>~/.tg_uploader_progresso.db</code>. Assim você não precisará fazer login novamente no Telegram nem no Google Drive.
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-num">1</div>
+            <div class="tutorial-step-body">
+              <div class="tutorial-step-title">Pare o servidor local em execução</div>
+              <div class="tutorial-step-desc">No terminal onde o script está rodando, aguarde terminar qualquer envio ativo e pressione <strong>Ctrl + C</strong> para encerrar com segurança.</div>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-num">2</div>
+            <div class="tutorial-step-body">
+              <div class="tutorial-step-title">Atualize os arquivos do script (Git ou Manual)</div>
+              <div class="tutorial-step-desc"><strong>Opção A — Se você clonou com Git:</strong> abra o terminal na pasta do script e execute:</div>
+              <div class="tutorial-code">
+                <code>git pull origin main</code>
+                <button class="btn btn-sm" type="button" onclick="copyTutorialCmd('git pull origin main')">Copiar</button>
+              </div>
+              <div class="tutorial-step-desc" style="margin-top:8px;"><strong>Opção B — Atualização manual (ZIP / download):</strong> extraia a nova versão e substitua apenas <code>master.py</code>, <code>version.json</code> e a pasta <code>static/</code> (preservando <code>config.json</code> e <code>sessoes/</code>).</div>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-num">3</div>
+            <div class="tutorial-step-body">
+              <div class="tutorial-step-title">Atualize as bibliotecas Python (recomendado para Capa HD)</div>
+              <div class="tutorial-step-desc">Garante Pillow (nitidez/4:4:4) e Pyrogram/Kurigram atualizados com suporte nativo à capa Full HD do Telegram:</div>
+              <div class="tutorial-code">
+                <code>pip install -U aiohttp pillow</code>
+                <button class="btn btn-sm" type="button" onclick="copyTutorialCmd('pip install -U aiohttp pillow')">Copiar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-num">4</div>
+            <div class="tutorial-step-body">
+              <div class="tutorial-step-title">Inicie novamente o servidor</div>
+              <div class="tutorial-step-desc">Execute o script na pasta do projeto:</div>
+              <div class="tutorial-code">
+                <code>python3 master.py</code>
+                <button class="btn btn-sm" type="button" onclick="copyTutorialCmd('python3 master.py')">Copiar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tutorial-step">
+            <div class="tutorial-step-num">5</div>
+            <div class="tutorial-step-body">
+              <div class="tutorial-step-title">Limpe o cache do navegador</div>
+              <div class="tutorial-step-desc">Com o painel aberto em <code>http://127.0.0.1:8080</code>, pressione <strong>Ctrl + Shift + R</strong> (ou <strong>Cmd + Shift + R</strong> no Mac) para carregar o novo <code>style.css</code> e interface atualizada.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const MAX_LOG_NODES = 120;
+    const ECO_TIMEOUT_MS = 60000;
+
+    let authToken = sessionStorage.getItem("tg_x_token") || sessionStorage.getItem("tg_auth_token_bridge") || "";
+    let scopeMode = "all";
+    let destKind = "forum";
+    let destMode = "create";
+    let scanResult = null;
+    let allDialogs = [];
+    let topicsByChatCache = {};
+    let gdMappingState = {};
+    let ws = null;
+    let driveCustomEdits = {};
+    let orgPreviewItems = [];
+    let orgCustomEdits = {};
+    let ecoMode = false;
+    let ecoLockedManual = false;
+    let ecoCountdown = 60;
+    let lastActivityTs = Date.now();
+
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtSize(b) {
+      let v = Number(b || 0);
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return v.toFixed(i === 0 ? 0 : 2) + " " + u[i];
+    }
+
+    function stemName(fn) {
+      return String(fn || "").replace(/\.[^/.]+$/, "");
+    }
+
+    function notify(msg, type = "ok") {
+      const stack = $("toastStack");
+      while (stack.childElementCount >= 3) stack.removeChild(stack.firstElementChild);
+      const el = document.createElement("div");
+      el.className = "toast" + (type === "error" ? " error" : "");
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // ======================== EDITOR DE FORMATAÇÃO NATIVA DO TELEGRAM ========================
+    const TG_FORMATS = [
+      { label: "B", title: "Negrito", open: "<b>", close: "</b>" },
+      { label: "I", title: "Itálico", open: "<i>", close: "</i>" },
+      { label: "U", title: "Sublinhado", open: "<u>", close: "</u>" },
+      { label: "S", title: "Tachado", open: "<s>", close: "</s>" },
+      { label: "</>", title: "Código", open: "<code>", close: "</code>" },
+      { label: "Spoiler", title: "Spoiler", open: "<tg-spoiler>", close: "</tg-spoiler>" },
+      { label: "❝", title: "Citação", open: "<blockquote>", close: "</blockquote>" },
+      { label: "❝▾", title: "Citação Expansível", open: "<blockquote expandable>", close: "</blockquote>" },
+    ];
+
+    function initTelegramEditors() {
+      document.querySelectorAll("textarea[data-tg-editor]").forEach((ta) => {
+        if (ta.dataset.tgMounted) return;
+        ta.dataset.tgMounted = "1";
+        const bar = document.createElement("div");
+        bar.className = "tg-toolbar";
+        const btnGroup = document.createElement("div");
+        btnGroup.className = "tg-toolbar-btns";
+        TG_FORMATS.forEach((fmt) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "tg-fmt-btn";
+          b.textContent = fmt.label;
+          b.title = fmt.title;
+          b.onclick = () => {
+            const start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+            const sel = val.slice(start, end) || "texto";
+            const wrapped = `${fmt.open}${sel}${fmt.close}`;
+            ta.value = val.slice(0, start) + wrapped + val.slice(end);
+            ta.focus();
+            ta.selectionStart = start;
+            ta.selectionEnd = start + wrapped.length;
+          };
+          btnGroup.appendChild(b);
+        });
+        bar.appendChild(btnGroup);
+        ta.parentNode.insertBefore(bar, ta);
+      });
+    }
+
+    // ======================== MODO ECO 60s & TEMA ========================
+    function setEcoMode(active, manual = false) {
+      ecoMode = active;
+      ecoLockedManual = manual && active;
+      document.documentElement.setAttribute("data-eco", active ? "true" : "false");
+      if (!active) { lastActivityTs = Date.now(); ecoCountdown = 60; }
+      else $("sceneSvg").style.transform = "";
+      updateEcoUI();
+    }
+
+    function updateEcoUI() {
+      const text = ecoMode ? "Eco Ativo" : `Eco em ${ecoCountdown}s`;
+      document.querySelectorAll(".eco-pill").forEach((b) => b.classList.toggle("eco-on", ecoMode));
+      document.querySelectorAll(".eco-label").forEach((el) => (el.textContent = text));
+    }
+
+    function toggleEcoManual() {
+      setEcoMode(!ecoMode, !ecoMode);
+      notify(ecoMode ? "Modo Eco ativado" : "Efeitos dinâmicos restaurados");
+    }
+    $("gateEcoToggle").onclick = toggleEcoManual;
+    $("topEcoToggle").onclick = toggleEcoManual;
+
+    ["pointerdown", "keydown"].forEach((ev) =>
+      window.addEventListener(ev, () => {
+        if (ecoLockedManual) return;
+        lastActivityTs = Date.now();
+        if (ecoMode) setEcoMode(false, false);
+      }, { passive: true })
+    );
+
+    setInterval(() => {
+      if (document.hidden || ecoMode) return;
+      const elapsed = Date.now() - lastActivityTs;
+      const rem = Math.max(0, Math.ceil((ECO_TIMEOUT_MS - elapsed) / 1000));
+      if (rem !== ecoCountdown) { ecoCountdown = rem; updateEcoUI(); }
+      if (elapsed >= ECO_TIMEOUT_MS) setEcoMode(true, false);
+    }, 1000);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("tg_uploader_theme", theme);
+      const label = theme === "dark" ? "Preto • Sakura" : "Branco • Azul";
+      document.querySelectorAll(".theme-label").forEach((el) => (el.textContent = label));
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    }
+    applyTheme(localStorage.getItem("tg_uploader_theme") || "dark");
+    $("gateThemeToggle").onclick = toggleTheme;
+    $("topThemeToggle").onclick = toggleTheme;
+
+    // Folhas / pétalas leves
+    (function initLeafAnimation() {
+      const canvas = $("leafCanvas");
+      const ctx = canvas.getContext("2d", { alpha: true });
+      let w = 0, h = 0, resizeTimer = null;
+      function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+      resize();
+      window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 180); }, { passive: true });
+      const leaves = Array.from({ length: 14 }, () => ({
+        x: Math.random() * w, y: Math.random() * h, size: 6.5 + Math.random() * 6.5,
+        speedY: 0.7 + Math.random() * 0.9, speedX: 0.35 + Math.random() * 0.65,
+        swayAmp: 0.45 + Math.random() * 0.75, swayPhase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2, rotSpeed: (Math.random() - 0.5) * 0.035,
+        shade: Math.floor(Math.random() * 3), alpha: 0.44 + Math.random() * 0.32,
+      }));
+      const darkPalette = ["#f9bed4", "#f497b6", "#e06d97"];
+      const lightPalette = ["#4ea867", "#2e7d47", "#74c788"];
+      let rafId = null, lastFrame = 0;
+      function draw(now) {
+        if (document.hidden) { rafId = null; return; }
+        rafId = requestAnimationFrame(draw);
+        const minInt = ecoMode ? 100 : 33;
+        const dtMs = now - lastFrame;
+        if (dtMs < minInt) return;
+        lastFrame = now;
+        const dtScale = Math.min(3.0, dtMs / 33);
+        ctx.clearRect(0, 0, w, h);
+        const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
+        const pal = isDark ? darkPalette : lightPalette;
+        const cnt = ecoMode ? 4 : 14;
+        for (let i = 0; i < cnt; i++) {
+          const lf = leaves[i];
+          lf.swayPhase += 0.02 * dtScale;
+          lf.y += lf.speedY * dtScale;
+          lf.x += (lf.speedX + Math.sin(lf.swayPhase) * lf.swayAmp) * dtScale;
+          lf.rot += lf.rotSpeed * dtScale;
+          if (lf.y > h + 25 || lf.x > w + 35) { lf.x = Math.random() * w * 0.85 - 30; lf.y = -20; continue; }
+          const s = lf.size;
+          ctx.save(); ctx.translate(lf.x, lf.y); ctx.rotate(lf.rot);
+          ctx.globalAlpha = ecoMode ? lf.alpha * 0.65 : lf.alpha;
+          ctx.fillStyle = pal[lf.shade]; ctx.beginPath();
+          if (isDark) {
+            ctx.moveTo(0, -s); ctx.bezierCurveTo(s * 0.9, -s * 0.6, s * 0.8, s * 0.65, 0, s);
+            ctx.bezierCurveTo(-s * 0.8, s * 0.65, -s * 0.9, -s * 0.6, 0, -s);
+          } else {
+            ctx.moveTo(0, -s * 1.1); ctx.quadraticCurveTo(s * 0.85, -s * 0.1, 0, s * 1.05);
+            ctx.quadraticCurveTo(-s * 0.85, -s * 0.1, 0, -s * 1.1);
+          }
+          ctx.fill(); ctx.restore();
+        }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+        else if (!rafId) { lastFrame = performance.now(); rafId = requestAnimationFrame(draw); }
+      });
+      rafId = requestAnimationFrame(draw);
+    })();
+
+    // ======================== API & AUTENTICAÇÃO ========================
+    async function api(url, opts = {}) {
+      opts.headers = Object.assign(
+        { "Content-Type": "application/json", "X-Auth-Token": authToken },
+        opts.headers || {}
+      );
+      const r = await fetch(url, opts);
+      if (r.status === 401) {
+        $("gateView").classList.remove("hidden");
+        $("appView").classList.add("hidden");
+        throw new Error("Sessão bloqueada.");
+      }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+      return d;
+    }
+
+    function applyAccountAvatarUI(acc) {
+      const hasAcc = !!(acc && acc.nome);
+      const avUrl = hasAcc && acc.has_avatar && acc.avatar_url ? acc.avatar_url : "";
+
+      const brandEl = $("topBrandIcon");
+      if (brandEl) {
+        if (avUrl) {
+          brandEl.innerHTML = `<img src="${escHtml(avUrl)}" class="brand-avatar-img" alt="Conta" />`;
+        } else {
+          brandEl.textContent = "✕";
+        }
+      }
+
+      const xSeal = $("xSealBtn");
+      if (xSeal) {
+        if (avUrl) {
+          xSeal.classList.add("has-avatar");
+          xSeal.innerHTML = `<img src="${escHtml(avUrl)}" class="brand-avatar-img" alt="Conta" />`;
+        } else {
+          xSeal.classList.remove("has-avatar");
+          xSeal.textContent = "✕";
+        }
+      }
+
+      const gateAv = $("gateAccAvatar");
+      if (gateAv) {
+        if (avUrl) {
+          gateAv.src = avUrl;
+          gateAv.classList.remove("hidden");
+        } else {
+          gateAv.classList.add("hidden");
+        }
+      }
+
+      if (hasAcc) {
+        if ($("topAccountInfo")) $("topAccountInfo").textContent = `${acc.nome} (${acc.username})`;
+        if ($("gateAccName")) $("gateAccName").textContent = `${acc.nome} (${acc.username})`;
+        if ($("gateAccMeta")) {
+          $("gateAccMeta").textContent = acc.is_premium
+            ? "Telegram Premium • Limite 4 GB"
+            : "Conta Padrão • Limite 2 GB";
+        }
+      }
+    }
+
+    async function verificarContaInicial() {
+      try {
+        const r = await fetch("/api/auth/status", {
+          headers: authToken ? { "X-Auth-Token": authToken } : {},
+        });
+        const st = await r.json();
+        if (st.api_id && $("regApiId")) $("regApiId").value = st.api_id;
+        if (st.session_name && $("regSession")) $("regSession").value = st.session_name;
+        if (st.authorized && st.account) {
+          applyAccountAvatarUI(st.account);
+          $("existingAccountBox").classList.remove("hidden");
+          $("registerAccountBox").classList.add("hidden");
+          $("btnKeepAccount").classList.remove("hidden");
+        } else {
+          applyAccountAvatarUI(null);
+          $("existingAccountBox").classList.add("hidden");
+          $("registerAccountBox").classList.remove("hidden");
+          $("btnKeepAccount").classList.add("hidden");
+        }
+        return st;
+      } catch {
+        return null;
+      }
+    }
+
+    $("btnSwitchAccount").onclick = () => {
+      $("existingAccountBox").classList.add("hidden");
+      $("registerAccountBox").classList.remove("hidden");
+    };
+    $("btnKeepAccount").onclick = () => {
+      $("registerAccountBox").classList.add("hidden");
+      $("existingAccountBox").classList.remove("hidden");
+    };
+    $("btnSendCode").onclick = async () => {
+      $("gateMsg").textContent = "Enviando código pelo Telegram...";
+      try {
+        const r = await fetch("/api/auth/send_code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            api_id: $("regApiId").value,
+            api_hash: $("regApiHash").value,
+            session_name: $("regSession").value,
+            phone: $("regPhone").value,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Erro ao enviar código");
+        if (d.already_authorized) {
+          $("gateMsg").textContent = "Sessão já autenticada!";
+          await verificarContaInicial();
+        } else {
+          $("stepCode").classList.remove("hidden");
+          $("gateMsg").textContent = "Código enviado! Confira seu Telegram.";
+        }
+      } catch (e) { $("gateMsg").textContent = "Erro: " + e.message; }
+    };
+    $("btnVerifyCode").onclick = async () => {
+      $("gateMsg").textContent = "Validando código...";
+      try {
+        const r = await fetch("/api/auth/verify_code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: $("regCode").value }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Código inválido");
+        if (d.need_password) {
+          $("stepPassword").classList.remove("hidden");
+          $("gateMsg").textContent = "Digite sua senha 2FA do Telegram.";
+        } else {
+          $("gateMsg").textContent = "Conta conectada!";
+          await verificarContaInicial();
+        }
+      } catch (e) { $("gateMsg").textContent = "Erro: " + e.message; }
+    };
+    $("btnVerifyPwd").onclick = async () => {
+      $("gateMsg").textContent = "Validando 2FA...";
+      try {
+        const r = await fetch("/api/auth/verify_password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: $("regPassword").value }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Senha incorreta");
+        $("gateMsg").textContent = "Conta autenticada!";
+        await verificarContaInicial();
+      } catch (e) { $("gateMsg").textContent = "Erro: " + e.message; }
+    };
+
+    async function bloquearConta() {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: authToken ? { "X-Auth-Token": authToken } : {},
+      }).catch(() => {});
+      authToken = "";
+      sessionStorage.removeItem("tg_x_token");
+      sessionStorage.removeItem("tg_auth_token_bridge");
+      if (ws) { try { ws.close(); } catch {} }
+      $("appView").classList.add("hidden");
+      $("gateView").classList.remove("hidden");
+      await verificarContaInicial();
+    }
+
+    $("xSealBtn").onclick = () => { $("gateSymbol").value = "✕"; $("xSealBtn").classList.add("active"); };
+    $("btnUnlock").onclick = async () => {
+      $("gateMsg").textContent = "";
+      try {
+        const r = await fetch("/api/auth/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ symbol: $("gateSymbol").value || "x" }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Falha ao desbloquear");
+        authToken = d.token;
+        sessionStorage.setItem("tg_x_token", authToken);
+        $("gateView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        await carregarTudo();
+      } catch (e) {
+        $("gateMsg").textContent = e.message;
+      }
+    };
+
+    function switchMainTab(tab) {
+      $("mainTabDrive").classList.toggle("active", tab === "drive");
+      $("mainTabOrg").classList.toggle("active", tab === "org");
+      $("panelDrive").classList.toggle("hidden", tab !== "drive");
+      $("panelOrg").classList.toggle("hidden", tab !== "org");
+    }
+
+    // ======================== GOOGLE DRIVE ========================
+    async function carregarStatusDrive() {
+      const st = await api("/api/gdrive/status");
+      const badge = $("authModeBadge");
+      const userSpan = $("oauthUserSpan");
+      const btnDisc = $("btnDisconnectOAuth");
+      if (st.mode === "oauth") {
+        badge.textContent = "Drive: OAuth2 Conectado";
+        badge.className = "badge accent";
+        userSpan.textContent = st.user && st.user.email ? `Conta Google: ${st.user.email}` : "Conta Google conectada";
+        btnDisc.classList.remove("hidden");
+      } else if (st.mode === "api_key") {
+        badge.textContent = "Drive: API Key Ativa";
+        badge.className = "badge accent";
+        userSpan.textContent = "Pastas públicas (paginação completa)";
+        btnDisc.classList.add("hidden");
+      } else {
+        badge.textContent = "Drive: Modo Público";
+        badge.className = "badge";
+        userSpan.textContent = "Links públicos (sem login Google)";
+        btnDisc.classList.add("hidden");
+      }
+      if (st.client_id) $("gdClientId").value = st.client_id;
+      if (st.redirect_uri) $("gdRedirectUri").value = st.redirect_uri;
+      if (st.telegram_account) applyAccountAvatarUI(st.telegram_account);
+      if (st.queue) renderDriveQueue(st.queue);
+      if (st.last_scan && !scanResult) {
+        scanResult = st.last_scan;
+        renderScanSummary();
+        renderSubfolders();
+        initMappingStateFromScan();
+        renderDriveEditor();
+      }
+    }
+
+    async function salvarConfigDrive() {
+      try {
+        await api("/api/gdrive/config", {
+          method: "POST",
+          body: JSON.stringify({
+            credentials_json: $("credsJson").value.trim(),
+            client_id: $("gdClientId").value.trim(),
+            client_secret: $("gdClientSecret").value.trim(),
+            api_key: $("gdApiKey").value.trim(),
+          }),
+        });
+        $("credsJson").value = "";
+        notify("Credenciais do Google Drive salvas!");
+        await carregarStatusDrive();
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    async function iniciarOAuthDrive() {
+      try {
+        if ($("credsJson").value.trim() || $("gdClientId").value.trim()) await salvarConfigDrive();
+        const d = await api("/api/gdrive/oauth/start", { method: "POST", body: "{}" });
+        window.open(d.auth_url, "gdrive_oauth", "width=540,height=680");
+        notify("Janela de login Google aberta!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    async function desconectarOAuthDrive() {
+      try {
+        await api("/api/gdrive/oauth/disconnect", { method: "POST", body: "{}" });
+        notify("Conta Google desconectada.");
+        await carregarStatusDrive();
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.data === "gdrive_oauth_ok") {
+        notify("Conta Google Drive conectada!");
+        carregarStatusDrive();
+      }
+    });
+
+    async function escanearDrive() {
+      const link = $("driveLink").value.trim();
+      if (!link) return notify("Cole o link da pasta raiz do Google Drive.", "error");
+      const btn = $("btnScan");
+      btn.disabled = true;
+      btn.textContent = "Escaneando...";
+      try {
+        scanResult = await api("/api/gdrive/scan", {
+          method: "POST",
+          body: JSON.stringify({ drive_link: link }),
+        });
+        driveCustomEdits = {};
+        gdMappingState = {};
+        renderScanSummary();
+        renderSubfolders();
+        initMappingStateFromScan();
+        renderDriveEditor();
+        if (!$("newDestName").value.trim()) $("newDestName").placeholder = scanResult.root_name || "Nome automático";
+        notify(`Drive '${scanResult.root_name}' escaneado (${scanResult.total_files} itens)!`);
+      } catch (e) {
+        notify(e.message, "error");
+        appendLog("Erro ao escanear Drive: " + e.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Conectar & Escanear Drive";
+      }
+    }
+
+    function renderScanSummary() {
+      const box = $("scanSummary");
+      if (!scanResult) { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      box.innerHTML =
+        `<span class="badge accent">${escHtml(scanResult.root_name)}</span>` +
+        `<span class="badge">${scanResult.subfolders.length} subpasta(s)</span>` +
+        `<span class="badge">${scanResult.total_files} arquivo(s)</span>` +
+        `<span class="badge">${scanResult.total_videos} vídeo(s)</span>` +
+        `<span class="badge">${scanResult.total_pdfs} PDF(s)</span>` +
+        (scanResult.total_texts ? `<span class="badge">${scanResult.total_texts} texto(s)</span>` : "") +
+        (scanResult.total_bytes ? `<span class="badge">${fmtSize(scanResult.total_bytes)}</span>` : "");
+    }
+
+    function renderSubfolders() {
+      const sel = $("subfolderSelect");
+      const q = ($("subfolderFilter").value || "").trim().toLowerCase();
+      sel.innerHTML = "";
+      if (!scanResult) return;
+      if (scanResult.root_direct_files > 0 && (!q || "raiz".includes(q))) {
+        const o = document.createElement("option");
+        o.value = "__root__";
+        o.textContent = `[Arquivos soltos na Raiz] (${scanResult.root_direct_files} arq.)`;
+        sel.appendChild(o);
+      }
+      (scanResult.subfolders || []).forEach((sf) => {
+        if (q && !sf.rel_path.toLowerCase().includes(q)) return;
+        const indent = sf.depth > 1 ? ("　".repeat(sf.depth - 1) + "↳ ") : "";
+        const o = document.createElement("option");
+        o.value = sf.id;
+        o.dataset.name = sf.name;
+        o.textContent = `${indent}${sf.rel_path} (${sf.recursive_files} arq • ${sf.videos} víd • ${sf.pdfs} PDF)`;
+        sel.appendChild(o);
+      });
+      if (sel.options.length > 0 && sel.selectedIndex < 0) sel.selectedIndex = 0;
+      onSubfolderChange();
+    }
+
+    function onSubfolderChange() {
+      const sel = $("subfolderSelect");
+      const opt = sel.options[sel.selectedIndex];
+      if (opt && opt.dataset.name) {
+        $("newTopicName").placeholder = opt.dataset.name;
+        if (scopeMode === "subfolder") $("newDestName").placeholder = opt.dataset.name;
+      }
+      renderDriveEditor();
+    }
+
+    function setScope(s) {
+      scopeMode = s;
+      $("subfolderBox").classList.toggle("hidden", s !== "subfolder");
+      const dkSel = $("gdDestKindSelect");
+      if (s === "all") {
+        dkSel.innerHTML = `
+          <option value="forum">Supergrupo com Tópicos (cada subpasta = 1 tópico)</option>
+          <option value="channel">Canal (todo o Drive em sequência)</option>
+        `;
+        setDestKind(destKind === "channel" ? "channel" : "forum");
+      } else {
+        dkSel.innerHTML = `
+          <option value="topic">Tópico em Supergrupo (novo ou existente)</option>
+          <option value="channel">Canal (novo ou existente)</option>
+        `;
+        setDestKind(destKind === "channel" ? "channel" : "topic");
+      }
+      dkSel.value = destKind;
+      renderDriveEditor();
+    }
+
+    function setDestKind(k) {
+      destKind = k;
+      $("forumLayoutBox").classList.toggle("hidden", k === "channel");
+      $("topicConfigBox").classList.toggle("hidden", !(scopeMode === "subfolder" && k === "topic"));
+      renderDialogsDropdown();
+    }
+
+    function setDestMode(m) {
+      destMode = m;
+      $("createDestBox").classList.toggle("hidden", m !== "create");
+      $("existingDestBox").classList.toggle("hidden", m !== "existing");
+      toggleTopicMode();
+      updateMappingPanelVisibility();
+      if (m === "existing") onExistingChatChange();
+    }
+
+    function toggleTopicMode() {
+      const tm = $("topicModeSelect").value;
+      $("newTopicNameBox").classList.toggle("hidden", tm !== "create");
+      $("existingTopicBox").classList.toggle("hidden", tm !== "existing" || destMode !== "existing");
+    }
+
+    function toggleLocalDir() {
+      const only = $("onlyDownload").checked;
+      const keep = $("keepLocalCopy").checked;
+      $("localDirBox").classList.toggle("hidden", !(only || keep));
+      $("destCard").style.opacity = only ? "0.45" : "1";
+      updateMappingPanelVisibility();
+    }
+
+    // ======================== TABELA DE MAPEAMENTO (DESTINO EXISTENTE) ========================
+    function getMappingSourceList() {
+      if (!scanResult) return [];
+      const rows = [];
+      if (scanResult.root_direct_files > 0) {
+        rows.push({
+          id: "__root__",
+          name: scanResult.root_name || "Raiz",
+          rel_path: `[Raiz] ${scanResult.root_name || "Arquivos soltos"}`,
+          depth: 0,
+          files: scanResult.root_direct_files,
+          videos: 0,
+          pdfs: 0,
+          bytes: 0,
+        });
+      }
+      (scanResult.subfolders || []).forEach((sf) => {
+        rows.push({
+          id: sf.id,
+          name: sf.name,
+          rel_path: sf.rel_path,
+          depth: sf.depth || 1,
+          files: sf.recursive_files || 0,
+          videos: sf.videos || 0,
+          pdfs: sf.pdfs || 0,
+          bytes: sf.total_bytes || 0,
+        });
+      });
+      return rows;
+    }
+
+    function getDialogMeta(chatId) {
+      return allDialogs.find((d) => String(d.id) === String(chatId)) || null;
+    }
+
+    async function ensureTopicsForChat(chatId) {
+      const key = String(chatId || "");
+      if (!key) return [];
+      const meta = getDialogMeta(key);
+      if (meta && meta.type === "Canal") {
+        topicsByChatCache[key] = [];
+        return [];
+      }
+      if (Array.isArray(topicsByChatCache[key])) return topicsByChatCache[key];
+      topicsByChatCache[key] = null;
+      try {
+        const d = await api("/api/organize/topics?source_id=" + encodeURIComponent(key));
+        topicsByChatCache[key] = d.topics || [];
+      } catch {
+        topicsByChatCache[key] = [];
+      }
+      if (destMode === "existing") renderMappingTable();
+      return topicsByChatCache[key];
+    }
+
+    function initMappingStateFromScan() {
+      const defChatId = $("existingChatSelect").value || (allDialogs[0] ? String(allDialogs[0].id) : "");
+      const defMeta = getDialogMeta(defChatId);
+      const defIsChannel = defMeta && defMeta.type === "Canal";
+      getMappingSourceList().forEach((sf) => {
+        if (!gdMappingState[sf.id]) {
+          gdMappingState[sf.id] = {
+            enabled: sf.depth <= 1,
+            dest_chat_id: defChatId,
+            dest_kind: defIsChannel ? "channel" : "topic",
+            topic_mode: "create",
+            target_topic_id: "",
+            new_topic_name: sf.name,
+          };
+        } else if (!gdMappingState[sf.id].dest_chat_id && defChatId) {
+          gdMappingState[sf.id].dest_chat_id = defChatId;
+          gdMappingState[sf.id].dest_kind = defIsChannel ? "channel" : "topic";
+        }
+      });
+      if (defChatId && !defIsChannel) ensureTopicsForChat(defChatId);
+      updateMappingPanelVisibility();
+    }
+
+    function updateMappingPanelVisibility() {
+      const panel = $("gdMappingPanel");
+      if (!panel) return;
+      const show = destMode === "existing" && !$("onlyDownload").checked;
+      panel.classList.toggle("hidden", !show);
+      if (show) {
+        initMappingStateFromScan();
+        renderMappingTable();
+      }
+    }
+
+    function renderMappingTable() {
+      const tbody = $("gdMapTableBody");
+      if (!tbody) return;
+      const rows = getMappingSourceList();
+      const enabledCount = rows.filter((r) => gdMappingState[r.id] && gdMappingState[r.id].enabled).length;
+      if ($("gdMapCountBadge")) {
+        $("gdMapCountBadge").textContent = `${enabledCount} de ${rows.length} subpasta(s) selecionada(s)`;
+      }
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:22px;">Escaneie o link da raiz do Google Drive acima para escolher quais subpastas vão para cada tópico ou canal existente.</td></tr>`;
+        return;
+      }
+      const q = ($("gdMapSearch").value || "").trim().toLowerCase();
+      const filtered = q ? rows.filter((r) => (r.rel_path + " " + r.name).toLowerCase().includes(q)) : rows;
+      tbody.innerHTML = "";
+      filtered.forEach((r) => {
+        const st = gdMappingState[r.id] || {
+          enabled: false,
+          dest_chat_id: $("existingChatSelect").value || "",
+          dest_kind: "topic",
+          topic_mode: "create",
+          target_topic_id: "",
+          new_topic_name: r.name,
+        };
+        gdMappingState[r.id] = st;
+        const meta = getDialogMeta(st.dest_chat_id);
+        const isChannel = meta ? meta.type === "Canal" : st.dest_kind === "channel";
+        st.dest_kind = isChannel ? "channel" : "topic";
+
+        const tr = document.createElement("tr");
+        tr.className = st.enabled ? "row-active" : "row-disabled";
+
+        const indent = r.depth > 1 ? ("&nbsp;&nbsp;".repeat(r.depth - 1) + "↳ ") : "📁 ";
+        const dialogOpts = allDialogs.map((d) =>
+          `<option value="${escHtml(d.id)}" ${String(d.id) === String(st.dest_chat_id) ? "selected" : ""}>[${escHtml(d.type)}] ${escHtml(d.name)}</option>`
+        ).join("");
+
+        let topicCellHtml = "";
+        if (isChannel) {
+          topicCellHtml = `<span class="badge accent">📢 Canal (envio direto)</span>`;
+        } else {
+          const cachedTopics = topicsByChatCache[String(st.dest_chat_id)];
+          if (cachedTopics === undefined && st.dest_chat_id) ensureTopicsForChat(st.dest_chat_id);
+          const topicOpts = [
+            `<option value="__create__" ${st.topic_mode === "create" ? "selected" : ""}>➕ Criar novo tópico</option>`,
+          ];
+          if (cachedTopics === null) {
+            topicOpts.push(`<option value="" disabled>Carregando tópicos...</option>`);
+          } else {
+            (cachedTopics || []).forEach((t) => {
+              const sel = st.topic_mode === "existing" && String(st.target_topic_id) === String(t.id);
+              topicOpts.push(`<option value="${escHtml(t.id)}" ${sel ? "selected" : ""}>🧵 ${escHtml(t.title)} (ID ${t.id})</option>`);
+            });
+          }
+          topicCellHtml = `
+            <div class="gd-map-cell-stack">
+              <select data-mf="topic">${topicOpts.join("")}</select>
+              ${st.topic_mode === "create" ? `<input type="text" data-mf="new_topic_name" value="${escHtml(st.new_topic_name || r.name)}" placeholder="Nome do novo tópico" />` : ""}
+            </div>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td style="text-align:center;">
+            <input type="checkbox" data-mf="enabled" ${st.enabled ? "checked" : ""} />
+          </td>
+          <td>
+            <div class="gd-map-origin-name">${indent}${escHtml(r.rel_path)}</div>
+            <div class="gd-map-origin-meta">${r.files} arq.${r.videos ? ` • ${r.videos} víd.` : ""}${r.pdfs ? ` • ${r.pdfs} PDF` : ""}${r.bytes ? ` • ${fmtSize(r.bytes)}` : ""}</div>
+          </td>
+          <td>
+            <select data-mf="chat">${dialogOpts || '<option value="">Atualize os grupos/canais</option>'}</select>
+          </td>
+          <td>${topicCellHtml}</td>
+        `;
+
+        tr.querySelector("[data-mf='enabled']").onchange = (e) => {
+          st.enabled = e.target.checked;
+          renderMappingTable();
+        };
+        tr.querySelector("[data-mf='chat']").onchange = async (e) => {
+          st.dest_chat_id = e.target.value;
+          const dm = getDialogMeta(st.dest_chat_id);
+          st.dest_kind = dm && dm.type === "Canal" ? "channel" : "topic";
+          st.target_topic_id = "";
+          if (st.dest_kind !== "channel") await ensureTopicsForChat(st.dest_chat_id);
+          renderMappingTable();
+        };
+        const tSel = tr.querySelector("[data-mf='topic']");
+        if (tSel) {
+          tSel.onchange = (e) => {
+            if (e.target.value === "__create__") {
+              st.topic_mode = "create";
+              st.target_topic_id = "";
+            } else {
+              st.topic_mode = "existing";
+              st.target_topic_id = e.target.value;
+            }
+            renderMappingTable();
+          };
+        }
+        const nInp = tr.querySelector("[data-mf='new_topic_name']");
+        if (nInp) {
+          nInp.oninput = (e) => { st.new_topic_name = e.target.value; };
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleAllMappingRows() {
+      const rows = getMappingSourceList();
+      const anyOff = rows.some((r) => !(gdMappingState[r.id] && gdMappingState[r.id].enabled));
+      rows.forEach((r) => {
+        if (!gdMappingState[r.id]) initMappingStateFromScan();
+        gdMappingState[r.id].enabled = anyOff;
+      });
+      renderMappingTable();
+    }
+
+    async function applyMainDestToAllMappings() {
+      const cid = $("existingChatSelect").value;
+      if (!cid) return notify("Selecione primeiro um Supergrupo ou Canal existente acima.", "error");
+      const meta = getDialogMeta(cid);
+      const isCh = meta && meta.type === "Canal";
+      if (!isCh) await ensureTopicsForChat(cid);
+      getMappingSourceList().forEach((r) => {
+        if (!gdMappingState[r.id]) initMappingStateFromScan();
+        gdMappingState[r.id].dest_chat_id = cid;
+        gdMappingState[r.id].dest_kind = isCh ? "channel" : "topic";
+      });
+      renderMappingTable();
+      notify("Destino principal aplicado em todas as subpastas da tabela!");
+    }
+
+    function setAllMappingsCreateTopic() {
+      getMappingSourceList().forEach((r) => {
+        if (!gdMappingState[r.id]) initMappingStateFromScan();
+        if (gdMappingState[r.id].dest_kind !== "channel") {
+          gdMappingState[r.id].topic_mode = "create";
+          gdMappingState[r.id].target_topic_id = "";
+          gdMappingState[r.id].new_topic_name = r.name;
+        }
+      });
+      renderMappingTable();
+      notify("Todas as subpastas de Supergrupo configuradas para criar tópico próprio!");
+    }
+
+    function collectActiveMappings() {
+      if (destMode !== "existing" || $("onlyDownload").checked) return [];
+      const rows = getMappingSourceList();
+      const out = [];
+      rows.forEach((r) => {
+        const st = gdMappingState[r.id];
+        if (!st || !st.enabled || !st.dest_chat_id) return;
+        out.push({
+          enabled: true,
+          subfolder_id: r.id,
+          subfolder_name: r.name,
+          subfolder_rel_path: r.rel_path,
+          dest_chat_id: Number(st.dest_chat_id),
+          dest_kind: st.dest_kind === "channel" ? "channel" : "topic",
+          topic_mode: st.dest_kind === "channel" ? "none" : (st.topic_mode || "create"),
+          target_topic_id: st.topic_mode === "existing" && st.target_topic_id ? Number(st.target_topic_id) : null,
+          new_topic_name: (st.new_topic_name || r.name).trim(),
+        });
+      });
+      return out;
+    }
+
+    function getDriveFilteredFiles() {
+      if (!scanResult || !Array.isArray(scanResult.files)) return [];
+      let list = scanResult.files.slice();
+      if (scopeMode === "subfolder") {
+        const subId = $("subfolderSelect").value;
+        if (subId === "__root__") list = list.filter((a) => !a.top_folder);
+        else if (subId) list = list.filter((a) => Array.isArray(a.folder_ids) && a.folder_ids.includes(subId));
+      }
+      const ff = $("fileFilter").value;
+      const keepTxt = $("gdSendTxtAsMsg").checked || $("gdMergeTxtMedia").checked;
+      if (ff === "video_pdf") list = list.filter((a) => a.is_video || a.is_pdf || (keepTxt && a.is_text));
+      else if (ff === "video") list = list.filter((a) => a.is_video || (keepTxt && a.is_text));
+      else if (ff === "pdf") list = list.filter((a) => a.is_pdf || (keepTxt && a.is_text));
+      return list;
+    }
+
+    function renderDriveEditor() {
+      const box = $("driveEditorList");
+      const list = getDriveFilteredFiles();
+      $("driveEditorCount").textContent = `${list.length} item(ns)`;
+      if (!list.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px;">Nenhum arquivo listado. Escaneie o link do Google Drive acima.</div>`;
+        return;
+      }
+      const q = ($("gdEditorSearch").value || "").trim().toLowerCase();
+      const filtered = q ? list.filter((a) => (a.rel_path + " " + a.name).toLowerCase().includes(q)) : list;
+      box.innerHTML = "";
+      filtered.slice(0, 120).forEach((a) => {
+        const ov = driveCustomEdits[a.id] || { enabled: true, text: "", mode: "inherit" };
+        const badge = a.is_video ? "VÍDEO" : (a.is_pdf ? "PDF" : (a.is_text ? "MSG .txt" : "ARQ"));
+        const div = document.createElement("div");
+        div.className = "gd-editor-item" + ((ov.text || "").trim() ? " edited" : "");
+        div.innerHTML = `
+          <div class="gd-editor-head">
+            <div class="row" style="gap:8px;">
+              <input type="checkbox" ${ov.enabled !== false ? "checked" : ""} onchange="setDriveItemField('${escHtml(a.id)}','enabled',this.checked)" style="width:auto;" />
+              <span class="badge ${a.is_video || a.is_text ? "accent" : ""}">${badge}</span>
+              <strong style="font-size:12.5px;">${escHtml(a.name)}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">(${escHtml(a.sub_folder || "Raiz")})</span>
+            </div>
+            <select style="width:auto;padding:4px 8px;font-size:11px;" onchange="setDriveItemField('${escHtml(a.id)}','mode',this.value)">
+              <option value="inherit" ${ov.mode === "inherit" ? "selected" : ""}>Herdar global</option>
+              <option value="caption" ${ov.mode === "caption" ? "selected" : ""}>Na legenda do .mp4/arq</option>
+              <option value="separate_before" ${ov.mode === "separate_before" ? "selected" : ""}>Mensagem separada</option>
+              <option value="both" ${ov.mode === "both" ? "selected" : ""}>Mensagem + nome na legenda</option>
+            </select>
+          </div>
+          <textarea placeholder="Texto/legenda personalizada para ${escHtml(stemName(a.name))} (vazio = modelo/preset com respectivo nome)" oninput="setDriveItemField('${escHtml(a.id)}','text',this.value)">${escHtml(ov.text || "")}</textarea>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function setDriveItemField(fid, field, val) {
+      if (!driveCustomEdits[fid]) driveCustomEdits[fid] = { enabled: true, text: "", mode: "inherit" };
+      driveCustomEdits[fid][field] = val;
+    }
+
+    function aplicarModeloDrive() {
+      const tpl = $("gdCustomTemplate").value.trim() || "{icon} **{nome}**";
+      const list = getDriveFilteredFiles();
+      list.forEach((a, i) => {
+        const icon = a.is_video ? "🎬" : (a.is_pdf ? "📄" : (a.is_text ? "💬" : "📎"));
+        const rendered = tpl
+          .replaceAll("{icon}", icon)
+          .replaceAll("{nome}", stemName(a.name))
+          .replaceAll("{arquivo}", a.name)
+          .replaceAll("{pasta}", a.sub_folder || "Raiz")
+          .replaceAll("{indice}", String(i + 1).padStart(2, "0"))
+          .replaceAll("{tamanho}", a.size ? fmtSize(a.size) : "");
+        if (!driveCustomEdits[a.id]) driveCustomEdits[a.id] = { enabled: true, text: "", mode: "inherit" };
+        if (!a.is_text || !driveCustomEdits[a.id].text) driveCustomEdits[a.id].text = rendered;
+      });
+      renderDriveEditor();
+      notify(`Modelo aplicado em ${list.length} item(ns)!`);
+    }
+
+    async function carregarTextosDrive() {
+      const list = getDriveFilteredFiles().filter((a) => a.is_text);
+      if (!list.length) return notify("Nenhum arquivo .txt/.md encontrado no escopo.", "error");
+      const btn = $("btnLoadDriveTxts");
+      btn.disabled = true;
+      btn.textContent = "Lendo .txt...";
+      try {
+        const d = await api("/api/gdrive/read_text", {
+          method: "POST",
+          body: JSON.stringify({ file_ids: list.map((a) => a.id) }),
+        });
+        Object.entries(d.texts || {}).forEach(([fid, txt]) => {
+          if (!driveCustomEdits[fid]) driveCustomEdits[fid] = { enabled: true, text: "", mode: "inherit" };
+          driveCustomEdits[fid].text = txt;
+        });
+        renderDriveEditor();
+        notify(`${Object.keys(d.texts || {}).length} arquivo(s) .txt/.md carregado(s) para edição!`);
+      } catch (e) { notify(e.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "Carregar Textos .txt/.md"; }
+    }
+
+    async function carregarDialogs() {
+      try {
+        const d = await api("/api/dialogs");
+        allDialogs = d.dialogs || [];
+        renderDialogsDropdown();
+      } catch (e) { appendLog("Erro ao carregar grupos/canais: " + e.message, "warn"); }
+    }
+
+    function renderDialogsDropdown() {
+      const sel = $("existingChatSelect");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      const wantCh = destKind === "channel";
+      const filtered = allDialogs.filter((x) => wantCh ? x.type === "Canal" : x.type !== "Canal");
+      (filtered.length ? filtered : allDialogs).forEach((x) => {
+        const o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = `[${x.type}] ${x.name}`;
+        sel.appendChild(o);
+      });
+      if (prev) sel.value = prev;
+      if (destMode === "existing") {
+        onExistingChatChange();
+        initMappingStateFromScan();
+        renderMappingTable();
+      }
+
+      const orgSel = $("orgSourceSelect");
+      const prevOrg = orgSel.value;
+      orgSel.innerHTML = "";
+      allDialogs.forEach((x) => {
+        const o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = `[${x.type}] ${x.name}`;
+        orgSel.appendChild(o);
+      });
+      if (prevOrg) orgSel.value = prevOrg;
+      if (allDialogs.length && !prevOrg) carregarTopicosOrigemOrg();
+    }
+
+    async function onExistingChatChange() {
+      if (!(scopeMode === "subfolder" && destKind === "topic" && destMode === "existing")) return;
+      const cid = $("existingChatSelect").value;
+      const tsel = $("existingTopicSelect");
+      tsel.innerHTML = "<option value=''>Carregando tópicos...</option>";
+      if (!cid) return;
+      try {
+        const d = await api("/api/organize/topics?source_id=" + encodeURIComponent(cid));
+        tsel.innerHTML = "";
+        (d.topics || []).forEach((t) => {
+          const o = document.createElement("option");
+          o.value = t.id;
+          o.textContent = `${t.title} (ID ${t.id})`;
+          tsel.appendChild(o);
+        });
+        if (!tsel.options.length) tsel.innerHTML = "<option value='1'>Geral (ID 1)</option>";
+      } catch { tsel.innerHTML = "<option value='1'>Geral (ID 1)</option>"; }
+    }
+
+    async function carregarPresets() {
+      try {
+        const d = await api("/api/presets");
+        const sel = $("presetSelect");
+        sel.innerHTML = "";
+        (d.presets || []).forEach((p) => {
+          const o = document.createElement("option");
+          o.value = p.id;
+          o.textContent = p.nome || p.id;
+          if (p.id === d.active_preset_id) o.selected = true;
+          sel.appendChild(o);
+        });
+      } catch {}
+    }
+
+    function montarPayloadDrive() {
+      const driveLink = $("driveLink").value.trim();
+      if (!driveLink) { notify("Informe o link da pasta raiz do Google Drive.", "error"); return null; }
+      const subSel = $("subfolderSelect").value;
+      if (scopeMode === "subfolder" && !subSel) { notify("Escaneie o Drive e selecione uma subpasta.", "error"); return null; }
+      const subOpt = $("subfolderSelect").options[$("subfolderSelect").selectedIndex];
+      const mappings = collectActiveMappings();
+      if (destMode === "existing" && !$("onlyDownload").checked && getMappingSourceList().length > 0 && !mappings.length) {
+        notify("Marque ao menos uma subpasta de origem na Tabela de Mapeamento.", "error");
+        return null;
+      }
+      return {
+        drive_link: driveLink,
+        scope: mappings.length ? "all" : scopeMode,
+        subfolder_id: !mappings.length && scopeMode === "subfolder" ? subSel : "",
+        subfolder_name: !mappings.length && scopeMode === "subfolder" && subOpt ? (subOpt.dataset.name || subOpt.textContent) : "",
+        subfolder_mappings: mappings,
+        dest_kind: destKind,
+        dest_mode: destMode,
+        new_dest_name: $("newDestName").value.trim(),
+        forum_layout: $("forumLayout").value,
+        target_chat_id: destMode === "existing" ? $("existingChatSelect").value : null,
+        topic_mode: $("topicModeSelect").value,
+        new_topic_name: $("newTopicName").value.trim(),
+        target_topic_id: $("existingTopicSelect").value || null,
+        file_filter: $("fileFilter").value,
+        keep_local_copy: $("keepLocalCopy").checked,
+        only_download: $("onlyDownload").checked,
+        local_save_dir: $("localSaveDir").value.trim(),
+        preset_id: $("presetSelect").value,
+        speed_profile: $("speedProfile").value,
+        use_bots: $("useBots").checked,
+        enable_tables: $("enableTables").checked,
+        use_progress_db: $("useProgressDb").checked,
+        caption_mode: $("gdCaptionMode").value,
+        include_filename: $("gdIncludeFilename").checked,
+        send_txt_as_message: $("gdSendTxtAsMsg").checked,
+        merge_txt_into_media: $("gdMergeTxtMedia").checked,
+        mark_subfolder_before: $("gdMarkSubfolder").checked,
+        include_subfolder_hashtag: $("gdSubfolderHashtag").checked,
+        subfolder_marker_template: $("gdSubfolderMarkerTpl").value.trim() || "📂 **{subpasta}**",
+        subfolder_marker_format: $("gdSubfolderMarkerFmt").value,
+        custom_template: $("gdCustomTemplate").value.trim(),
+        custom_footer: $("gdCustomFooter").value.trim(),
+        custom_block_format: $("gdBlockFormat").value,
+        intro_message: $("gdIntroMessage").value.trim(),
+        custom_items: driveCustomEdits,
+      };
+    }
+
+    async function iniciarEnvioDrive() {
+      const payload = montarPayloadDrive();
+      if (!payload) return;
+      try {
+        await api("/api/gdrive/start", { method: "POST", body: JSON.stringify(payload) });
+        notify("Download & envio do Google Drive iniciado!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    function renderDriveQueue(q) {
+      const box = $("gdQueueList");
+      const items = (q && q.items) || [];
+      const pend = items.filter((x) => x.status === "pending").length;
+      $("gdQueueBadge").textContent = `${items.length} item(ns) • ${pend} pendente(s)`;
+      if (!items.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px;">Nenhum item na fila.</div>`;
+        return;
+      }
+      const stLabel = { pending: "Aguardando", running: "Enviando...", done: "Concluído", error: "Erro", cancelled: "Cancelado" };
+      box.innerHTML = "";
+      items.forEach((it, idx) => {
+        const div = document.createElement("div");
+        div.className = "gd-queue-item " + (it.status || "");
+        div.innerHTML = `
+          <div class="row" style="gap:8px;flex:1;min-width:200px;">
+            <span class="order-idx">${String(idx + 1).padStart(2, "0")}.</span>
+            <div>
+              <strong style="font-size:12.5px;">${escHtml(it.label)}</strong>
+              <div style="font-size:11px;color:var(--text-muted);">${escHtml(it.dest_summary)}${it.error ? " • " + escHtml(it.error) : ""}</div>
+            </div>
+          </div>
+          <div class="row" style="gap:5px;">
+            <span class="gd-queue-status ${escHtml(it.status)}">${stLabel[it.status] || it.status}</span>
+            ${it.status === "pending" ? `<button class="btn btn-sm" type="button" onclick="moverFilaDrive('${escHtml(it.id)}',-1)">↑</button><button class="btn btn-sm" type="button" onclick="moverFilaDrive('${escHtml(it.id)}',1)">↓</button>` : ""}
+            ${it.status !== "running" ? `<button class="btn btn-danger btn-sm" type="button" onclick="removerFilaDrive('${escHtml(it.id)}')">✕</button>` : ""}
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    async function adicionarNaFilaDrive() {
+      const payload = montarPayloadDrive();
+      if (!payload) return;
+      try {
+        const res = await api("/api/gdrive/queue/add", { method: "POST", body: JSON.stringify(payload) });
+        renderDriveQueue(res);
+        notify("Adicionado à fila do Google Drive!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    async function moverFilaDrive(id, delta) {
+      try { renderDriveQueue(await api("/api/gdrive/queue/move", { method: "POST", body: JSON.stringify({ id, delta }) })); }
+      catch (e) { notify(e.message, "error"); }
+    }
+
+    async function removerFilaDrive(id) {
+      try { renderDriveQueue(await api(`/api/gdrive/queue/${encodeURIComponent(id)}`, { method: "DELETE" })); }
+      catch (e) { notify(e.message, "error"); }
+    }
+
+    async function limparFilaDrive(onlyFinished) {
+      try { renderDriveQueue(await api("/api/gdrive/queue/clear", { method: "POST", body: JSON.stringify({ only_finished: onlyFinished }) })); }
+      catch (e) { notify(e.message, "error"); }
+    }
+
+    async function executarFilaDrive() {
+      try {
+        await api("/api/gdrive/queue/start", { method: "POST", body: "{}" });
+        notify("Execução da fila do Google Drive iniciada!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    // ======================== ABA ORGANIZAR (COM EDITOR) ========================
+    async function carregarTopicosOrigemOrg() {
+      const cid = $("orgSourceSelect").value;
+      const tsel = $("orgTopicSelect");
+      tsel.innerHTML = '<option value="">Origem completa (todos os tópicos)</option>';
+      if (!cid) return;
+      try {
+        const d = await api("/api/organize/topics?source_id=" + encodeURIComponent(cid));
+        (d.topics || []).forEach((t) => {
+          const o = document.createElement("option");
+          o.value = t.id;
+          o.textContent = `${t.title} (ID ${t.id})`;
+          tsel.appendChild(o);
+        });
+      } catch {}
+    }
+
+    async function carregarPreviewOrganizar() {
+      const cid = $("orgSourceSelect").value;
+      if (!cid) return notify("Selecione uma origem no Telegram.", "error");
+      const tid = $("orgTopicSelect").value;
+      const incTxt = $("orgIncludeText").checked ? "1" : "0";
+      const btn = $("btnOrgPreview");
+      btn.disabled = true;
+      btn.textContent = "Lendo origem...";
+      try {
+        const d = await api(`/api/organize/preview_items?source_id=${encodeURIComponent(cid)}&topic_id=${encodeURIComponent(tid)}&include_text=${incTxt}`);
+        orgPreviewItems = d.items || [];
+        orgCustomEdits = {};
+        orgPreviewItems.forEach((it) => {
+          orgCustomEdits[String(it.msg_id)] = {
+            enabled: true,
+            text: it.caption_orig || (it.is_text ? it.name : ""),
+            mode: "inherit",
+          };
+        });
+        const vids = orgPreviewItems.filter((x) => x.is_video).length;
+        const pdfs = orgPreviewItems.filter((x) => x.is_pdf).length;
+        const msgs = orgPreviewItems.filter((x) => x.is_text).length;
+        const st = $("orgPreviewStats");
+        st.classList.remove("hidden");
+        st.innerHTML =
+          `<span class="badge accent">${escHtml(d.source_title)}</span>` +
+          `<span class="badge">${vids} vídeo(s)</span>` +
+          `<span class="badge">${pdfs} PDF(s)</span>` +
+          `<span class="badge">${msgs} mensagem(ns)</span>`;
+        renderOrgEditor();
+        notify(`${orgPreviewItems.length} item(ns) carregado(s) para edição!`);
+      } catch (e) { notify(e.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "Carregar Aulas & Mensagens"; }
+    }
+
+    function renderOrgEditor() {
+      const box = $("orgEditorList");
+      $("orgEditorCount").textContent = `${orgPreviewItems.length} item(ns)`;
+      if (!orgPreviewItems.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);padding:8px;">Nenhum item carregado.</div>`;
+        return;
+      }
+      const q = ($("orgEditorSearch").value || "").trim().toLowerCase();
+      const filtered = q
+        ? orgPreviewItems.filter((it) => (it.name + " " + (it.file_name || "") + " " + (it.caption_orig || "")).toLowerCase().includes(q))
+        : orgPreviewItems;
+      box.innerHTML = "";
+      filtered.slice(0, 120).forEach((it) => {
+        const key = String(it.msg_id);
+        const ov = orgCustomEdits[key] || { enabled: true, text: "", mode: "inherit" };
+        const badge = it.is_video ? "VÍDEO" : (it.is_text ? "MSG" : "PDF");
+        const div = document.createElement("div");
+        div.className = "gd-editor-item" + ((ov.text || "").trim() ? " edited" : "");
+        div.innerHTML = `
+          <div class="gd-editor-head">
+            <div class="row" style="gap:8px;">
+              <input type="checkbox" ${ov.enabled !== false ? "checked" : ""} onchange="setOrgItemField('${key}','enabled',this.checked)" style="width:auto;" />
+              <span class="badge ${it.is_video || it.is_text ? "accent" : ""}">${badge}</span>
+              <strong style="font-size:12.5px;">${escHtml(it.file_name || it.name)}</strong>
+              <span style="font-size:11px;color:var(--text-muted);">(${escHtml(it.module_title)} • #${it.msg_id})</span>
+            </div>
+            ${it.is_text ? "" : `
+            <select style="width:auto;padding:4px 8px;font-size:11px;" onchange="setOrgItemField('${key}','mode',this.value)">
+              <option value="inherit" ${ov.mode === "inherit" ? "selected" : ""}>Herdar global</option>
+              <option value="caption" ${ov.mode === "caption" ? "selected" : ""}>Na legenda do .mp4/arq</option>
+              <option value="separate_before" ${ov.mode === "separate_before" ? "selected" : ""}>Mensagem separada</option>
+              <option value="both" ${ov.mode === "both" ? "selected" : ""}>Mensagem + nome na legenda</option>
+            </select>`}
+          </div>
+          <textarea placeholder="Edite o texto/legenda antes de encaminhar..." oninput="setOrgItemField('${key}','text',this.value)">${escHtml(ov.text || "")}</textarea>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function setOrgItemField(key, field, val) {
+      if (!orgCustomEdits[key]) orgCustomEdits[key] = { enabled: true, text: "", mode: "inherit" };
+      orgCustomEdits[key][field] = val;
+    }
+
+    function aplicarModeloOrg() {
+      const tpl = $("orgCustomTemplate").value.trim() || "{icon} **{nome}**";
+      orgPreviewItems.forEach((it, i) => {
+        if (it.is_text) return;
+        const key = String(it.msg_id);
+        const icon = it.is_video ? "🎬" : "📄";
+        const rendered = tpl
+          .replaceAll("{icon}", icon)
+          .replaceAll("{nome}", stemName(it.file_name || it.name))
+          .replaceAll("{arquivo}", it.file_name || it.name)
+          .replaceAll("{pasta}", it.module_title || "")
+          .replaceAll("{indice}", String(i + 1).padStart(2, "0"));
+        if (!orgCustomEdits[key]) orgCustomEdits[key] = { enabled: true, text: "", mode: "inherit" };
+        orgCustomEdits[key].text = rendered;
+      });
+      renderOrgEditor();
+      notify("Modelo aplicado nos vídeos e PDFs!");
+    }
+
+    async function iniciarOrganizarPersonalizado() {
+      const cid = $("orgSourceSelect").value;
+      if (!cid) return notify("Selecione uma origem no Telegram.", "error");
+      const tid = $("orgTopicSelect").value;
+      try {
+        await api("/api/organize/start", {
+          method: "POST",
+          body: JSON.stringify({
+            source_id: Number(cid),
+            topic_id: tid ? Number(tid) : null,
+            scope_mode: tid ? "topic" : "all",
+            dest_kind: $("orgDestKind").value,
+            new_channel_name: $("orgDestName").value.trim(),
+            include_text_messages: $("orgIncludeText").checked,
+            caption_mode: $("orgCaptionMode").value,
+            include_filename: $("orgIncludeFilename").checked,
+            custom_template: $("orgCustomTemplate").value.trim(),
+            custom_footer: $("orgCustomFooter").value.trim(),
+            custom_block_format: $("orgBlockFormat").value,
+            intro_message: $("orgIntroMessage").value.trim(),
+            custom_items: orgCustomEdits,
+          }),
+        });
+        notify("Organização personalizada iniciada!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    async function pararTarefa() {
+      try {
+        await api("/api/upload/stop", { method: "POST", body: "{}" });
+        notify("Operação encerrada!");
+      } catch (e) { notify(e.message, "error"); }
+    }
+
+    // ======================== WEBSOCKET & MONITOR ========================
+    function appendLog(msg, level = "info") {
+      const box = $("consoleLog");
+      const div = document.createElement("div");
+      div.className = "log-line " + level;
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      box.appendChild(div);
+      while (box.childElementCount > MAX_LOG_NODES) box.removeChild(box.firstElementChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function applyStatus(st) {
+      const busy = !!st.running;
+      $("btnStart").disabled = busy;
+      $("btnStartOrg").disabled = busy;
+      if ($("btnRunQueue")) $("btnRunQueue").disabled = busy;
+      $("btnStop").disabled = !busy;
+      $("btnStopOrg").disabled = !busy;
+      $("statPhase").textContent = st.phase || "Aguardando";
+      $("statSpeed").textContent = `${Number(st.speed_mb || 0).toFixed(2)} MB/s`;
+      $("statCounts").textContent = `${(st.done || 0) + (st.skipped || 0)} / ${st.total || 0} (falhas: ${st.failed || 0})`;
+      $("statCurrentFile").textContent = st.current_file || "Pronto para iniciar";
+      $("progressBar").style.width = `${st.file_pct || 0}%`;
+    }
+
+    function connectWS() {
+      if (!authToken) return;
+      if (ws) { try { ws.close(); } catch {} }
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(authToken)}`);
+      ws.onmessage = (ev) => {
+        const packet = JSON.parse(ev.data);
+        if (packet.type === "status") applyStatus(packet.data);
+        else if (packet.type === "log") appendLog(packet.data.msg, packet.data.level);
+        else if (packet.type === "gdrive_queue") renderDriveQueue(packet.data);
+        else if (packet.type === "dialogs_refresh") carregarDialogs();
+        else if (packet.type === "logs_init") {
+          $("consoleLog").innerHTML = "";
+          packet.data.slice(-MAX_LOG_NODES).forEach((l) => appendLog(l.msg, l.level));
+        }
+      };
+      ws.onclose = () => { setTimeout(() => { if (authToken) connectWS(); }, 2500); };
+    }
+
+    async function carregarTudo() {
+      const authSt = await verificarContaInicial();
+      if (!authToken || (authSt && !authSt.unlocked)) {
+        $("gateView").classList.remove("hidden");
+        $("appView").classList.add("hidden");
+        return;
+      }
+      $("gateView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      try {
+        await Promise.all([carregarStatusDrive(), carregarDialogs(), carregarPresets()]);
+        connectWS();
+      } catch {}
+    }
+
+    // ======================== ATUALIZAÇÃO & TUTORIAL LOCAL ========================
+
+    let lastVersionInfo = null;
+
+    function renderVersionUI(info) {
+      if (!info) return;
+      lastVersionInfo = info;
+      const cur = info.current_version || "2.5.0";
+      const lat = info.latest_version || cur;
+      const hasUpd = !!info.update_available;
+      const dismissed = !!info.is_dismissed;
+
+      document.querySelectorAll(".version-pill").forEach((pill) => {
+        const lbl = pill.querySelector(".version-label");
+        if (lbl) lbl.textContent = hasUpd ? `v${cur} → v${lat}` : `v${cur}`;
+        pill.classList.toggle("has-update", hasUpd);
+      });
+
+      const banner = $("updateBanner");
+      if (banner) {
+        if (hasUpd && !dismissed) {
+          banner.classList.remove("hidden");
+          $("updateBannerTitle").textContent = `Nova versão disponível: v${lat} (você está na v${cur})`;
+          const firstNote = (info.notes && info.notes[0]) ? info.notes[0] : "Atualize o seu script local para receber as novidades e melhorias.";
+          $("updateBannerSub").textContent = firstNote;
+          const dl = $("updateBannerDownload");
+          const url = info.download_url || info.release_url || "";
+          if (dl) {
+            if (url) { dl.href = url; dl.classList.remove("hidden"); }
+            else { dl.classList.add("hidden"); }
+          }
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      if ($("updCurrentVer")) $("updCurrentVer").textContent = `v${cur}`;
+      if ($("updCurrentDate")) $("updCurrentDate").textContent = info.release_date ? `Lançamento: ${info.release_date}` : "";
+      if ($("updLatestVer")) $("updLatestVer").textContent = `v${lat}`;
+      if ($("updCheckUrlInput") && document.activeElement !== $("updCheckUrlInput")) {
+        $("updCheckUrlInput").value = info.check_url || "";
+      }
+
+      const stEl = $("updStatusText");
+      if (stEl) {
+        if (info.error) stEl.textContent = info.error;
+        else if (hasUpd) stEl.textContent = `Nova atualização disponível${info.latest_release_date ? " (" + info.latest_release_date + ")" : ""}!`;
+        else if (!info.configured) stEl.textContent = "Configure um repositório GitHub ou version.json abaixo para checagem automática.";
+        else stEl.textContent = "Seu script local está atualizado ✓";
+      }
+
+      const dlBtn = $("updModalDownloadBtn");
+      if (dlBtn) {
+        if (info.download_url) { dlBtn.href = info.download_url; dlBtn.classList.remove("hidden"); }
+        else dlBtn.classList.add("hidden");
+      }
+      const relBtn = $("updModalReleaseBtn");
+      if (relBtn) {
+        if (info.release_url) { relBtn.href = info.release_url; relBtn.classList.remove("hidden"); }
+        else relBtn.classList.add("hidden");
+      }
+
+      const notes = (hasUpd && info.notes && info.notes.length) ? info.notes : (info.current_notes || []);
+      const notesTitle = $("updNotesTitle");
+      if (notesTitle) notesTitle.textContent = hasUpd ? `Novidades da v${lat}` : `Recursos da sua versão atual (v${cur})`;
+      const notesList = $("updNotesList");
+      if (notesList) {
+        notesList.innerHTML = notes.map((n) => `<li>${escHtml(n)}</li>`).join("") || "<li>Sem notas adicionais.</li>";
+      }
+    }
+
+    async function checkAppVersion(force = false) {
+      const btn = $("btnCheckUpdateNow");
+      if (btn && force) { btn.disabled = true; btn.textContent = "Verificando..."; }
+      try {
+        const r = await fetch(`/api/version/check?force=${force ? "1" : "0"}`);
+        if (!r.ok) return;
+        const data = await r.json();
+        renderVersionUI(data);
+        if (force) {
+          if (data.error) notify(data.error, "error");
+          else if (data.update_available) notify(`Nova versão v${data.latest_version} disponível!`);
+          else if (!data.configured) notify("Informe o link do repositório GitHub ou version.json para checar online.");
+          else notify(`Script local atualizado (v${data.current_version})!`);
+        }
+      } catch (e) {
+        if (force) notify("Falha ao verificar atualizações.", "error");
+      } finally {
+        if (btn && force) { btn.disabled = false; btn.textContent = "🔄 Verificar Agora"; }
+      }
+    }
+
+    function openUpdateModal() {
+      const m = $("updateModal");
+      if (!m) return;
+      m.classList.remove("hidden");
+      if (!lastVersionInfo) checkAppVersion(false);
+    }
+
+    function closeUpdateModal() {
+      const m = $("updateModal");
+      if (m) m.classList.add("hidden");
+    }
+
+    async function dismissUpdateBanner() {
+      const b = $("updateBanner");
+      if (b) b.classList.add("hidden");
+      if (lastVersionInfo && lastVersionInfo.latest_version && authToken) {
+        try {
+          await api("/api/version/config", {
+            method: "POST",
+            body: JSON.stringify({ dismissed_version: lastVersionInfo.latest_version }),
+          });
+        } catch {}
+      }
+    }
+
+    async function saveUpdateCheckUrl() {
+      if (!authToken) {
+        notify("Desbloqueie o painel primeiro para salvar a URL de atualização.", "error");
+        return;
+      }
+      const url = ($("updCheckUrlInput").value || "").trim();
+      const btn = $("btnSaveUpdateUrl");
+      if (btn) { btn.disabled = true; btn.textContent = "Salvando..."; }
+      try {
+        const res = await api("/api/version/config", {
+          method: "POST",
+          body: JSON.stringify({ check_url: url, dismissed_version: "", check_now: true }),
+        });
+        if (res.version) renderVersionUI(res.version);
+        if (res.version && res.version.error) notify(res.version.error, "error");
+        else if (res.version && res.version.update_available) notify(`Nova versão v${res.version.latest_version} encontrada!`);
+        else notify("Configuração de atualização salva!");
+      } catch (e) {
+        notify(e.message, "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Salvar & Checar"; }
+      }
+    }
+
+    async function copyTutorialCmd(cmd) {
+      try {
+        await navigator.clipboard.writeText(cmd);
+        notify(`Comando copiado: ${cmd}`);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = cmd;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        notify(`Comando copiado: ${cmd}`);
+      }
+    }
+
+    initTelegramEditors();
+    updateEcoUI();
+    carregarTudo();
+    checkAppVersion(false);
+  </script>
+</body>
+</html>

@@ -56,14 +56,14 @@ except ImportError:
 
 # ======================== CONFIGURAÇÃO GLOBAL ========================
 
-APP_VERSION = "2.5.0"
-APP_RELEASE_DATE = "2026-12-26"
+APP_VERSION = "2.7.0"
+APP_RELEASE_DATE = "2026-12-27"
 APP_DEFAULT_UPDATE_URL = "https://github.com/bentonydev/Anon"
 APP_CHANGELOG = [
-    "Capa de vídeo em qualidade máxima Full HD (cover 1920px 4:4:4 + thumb 320px Lanczos com nitidez).",
+    "Upload Local: novo modo 'Matérias Completas' que une 1° e 2° Semestre no mesmo tópico por matéria e separa automaticamente Frente 1, 2, 3 (e frentes nominais).",
+    "Organizar: opção de modificar a capa dos vídeos em Full HD (1920px Q98 4:4:4) instantaneamente, sem baixar o vídeo.",
+    "Capa de vídeo em qualidade máxima Full HD no Upload Local e Google Drive (cover 1920px 4:4:4 + thumb 320px Lanczos).",
     "Aviso de nova versão disponível no script local com tutorial passo a passo para atualização.",
-    "Tabela interativa de mapeamento Origem → Destino para subpastas no Google Drive.",
-    "Fila do Google Drive, marcador de subpasta no Telegram e avatar da conta conectada.",
 ]
 
 THUMB_MAX_DIM = 320
@@ -1430,11 +1430,267 @@ state = AppState()
 # ======================== SCANNER LOCAL E TAGS ========================
 
 
+def _norm_texto_busca(txt: str) -> str:
+    sem_acento = "".join(
+        c for c in unicodedata.normalize("NFKD", txt or "") if not unicodedata.combining(c)
+    )
+    return re.sub(r"\s+", " ", sem_acento).strip().lower()
+
+
+def _eh_pasta_periodo(nome: str) -> bool:
+    n = _norm_texto_busca(nome)
+    return bool(
+        re.search(
+            r"^\s*\d+\s*[°ºªo]?\s*(?:semestre|sem\.?|bimestre|trimestre|periodo)\b"
+            r"|\b(?:semestre|bimestre|trimestre|periodo)\s*\d+\b",
+            n,
+        )
+    )
+
+
+def _eh_pasta_materiais(nome: str) -> bool:
+    n = _norm_texto_busca(nome).lstrip("_- ")
+    return bool(
+        re.search(
+            r"\b(materiais|material|apostilas|pdfs|slides|anexos|complementares|folhinhas)\b",
+            n,
+        )
+    )
+
+
+def _detectar_frente_arquivo(
+    arq: Path,
+    materia: str,
+    em_materiais: bool = False,
+    rel_sub: str = "",
+) -> Tuple[int, str]:
+    """
+    Detecta automaticamente a Frente (Frente 1/2/3/4, F1/F2/F3, BIO 1/2/3,
+    História do Brasil/Geral, Atualidades, Literatura, Int. Texto/Gramática,
+    Redação, Filosofia, Sociologia, Aulas Extras) a partir do nome do arquivo.
+    """
+    mat_n = _norm_texto_busca(materia)
+    stem_n = _norm_texto_busca(arq.stem)
+    sub_n = _norm_texto_busca(rel_sub)
+
+    if not em_materiais and rel_sub and re.search(r"\bextra", sub_n):
+        return (90, "Aulas Extras")
+
+    # 1. História (unifica 'História do Brasil' + 'F1' e 'História Geral' + 'HG')
+    if "historia" in mat_n:
+        if re.search(r"\bhistoria\s+do\s+brasil\b|\bhb\b|(?:^|[\s_\-\(\[])f1(?=$|[\s_\-\)\].])|\bfrente\s*1\b", stem_n):
+            return (10, "História do Brasil")
+        if re.search(r"\bhistoria\s+geral\b|\bhg\b|(?:^|[\s_\-\(\[])f2(?=$|[\s_\-\)\].])|\bfrente\s*2\b", stem_n):
+            return (20, "História Geral")
+
+    # 2. Português (Literatura / Interpretação de Texto e Gramática / Redação)
+    if "portugues" in mat_n:
+        if re.search(r"\bliteratura\b", stem_n):
+            return (10, "Literatura")
+        if re.search(r"\bint(?:er)?\.?\s*(?:de\s*)?texto\b|\bgramatica\b", stem_n):
+            return (20, "Interpretação de Texto e Gramática")
+        if re.search(r"\bredacao\b", stem_n):
+            return (30, "Redação")
+
+    # 3. Geografia (Atualidades além de Frente 1 / Frente 2)
+    if "geografia" in mat_n and re.search(r"\batualidades\b", stem_n):
+        return (35, "Atualidades")
+
+    # 4. Filosofia e Sociologia
+    if "filosofia" in mat_n and "sociologia" in mat_n:
+        if re.search(
+            r"\bfilosofia\b|\bpre[- ]?socratic|\bsocrates\b|\bplatao\b|\baristoteles\b"
+            r"|\bpatristica\b|\bescolastica\b|\bkant\b|\bnietzsche\b|\bs?chopenhauer\b"
+            r"|\bshopenhauer\b|\bkierkegaard\b|\barendt\b|\bexistencialismo\b|\babsurdismo\b"
+            r"|\bdescartes\b|\blocke\b|\bhume\b|\bmaquiavel\b|\brousseau\b|\bhobbes\b|\bhegel\b",
+            stem_n,
+        ):
+            return (10, "Filosofia")
+        if re.search(
+            r"\bsociologia\b|\bpositivismo\b|\bdurkheim\b|\bmarx\b|\bweber\b|\bbourdieu\b"
+            r"|\bbiopolitica\b|\bnecropolitica\b|\bfoucault\b|\bsergio\s+buarque\b"
+            r"|\bgilberto\s+freyre\b|\bcaio\s+prado\b|\bbauman\b|\bff[- ]?fhc\b",
+            stem_n,
+        ):
+            return (20, "Sociologia")
+
+    # 5. Frentes numéricas (Frente 1..4, F1..F4, BIO 1..3, FIS 1..3, QUI 1..3, MAT 1..3, GEO 1..3)
+    m_fr = re.search(r"\bfrente\s*([1-4])(?:\b|\d(?=$))", stem_n)
+    if m_fr:
+        num = int(m_fr.group(1))
+        return (num, f"Frente {num}")
+
+    m_fshort = re.search(r"(?:^|[\s_\-\(\[])f([1-4])(?=$|[\s_\-\)\].])", stem_n)
+    if m_fshort:
+        num = int(m_fshort.group(1))
+        return (num, f"Frente {num}")
+
+    m_mat_num = re.search(
+        r"(?:^|[\s_\-\(\[])(?:bio|fis|fisica|qui|quimica|mat|matematica|geo|geografia)\s*([1-4])(?=$|[\s_\-\)\].]|\d$)",
+        stem_n,
+    )
+    if m_mat_num:
+        num = int(m_mat_num.group(1))
+        return (num, f"Frente {num}")
+
+    # 6. Subpastas temáticas não-materiais (ex.: Redação EXT NOITE/CEU - 2026)
+    if not em_materiais and rel_sub:
+        return (80, rel_sub)
+
+    return (50, "")
+
+
+def _escanear_materias_com_frentes(
+    raiz: Path,
+) -> List[Tuple[Optional[str], List[Tuple[str, List[Path]]]]]:
+    """
+    Modo 'materias_frentes':
+    - Detecta pastas de semestre/período (ex.: 1° Semestre, 2° semestre) e une
+      automaticamente todas as matérias com o mesmo nome no MESMO tópico.
+    - Dentro de cada tópico (matéria), reconhece e separa as Frentes (Frente 1,
+      Frente 2, Frente 3, História do Brasil/Geral, Literatura, Filosofia/Sociologia, etc.),
+      preservando a ordem 1° Semestre -> 2° Semestre dentro de cada Frente.
+    """
+    subdirs = [
+        p
+        for p in sorted(raiz.iterdir(), key=lambda x: natural_sort_key(x.name))
+        if p.is_dir() and not p.name.startswith(".")
+    ]
+    soltos_raiz = [
+        p
+        for p in sorted(raiz.iterdir(), key=lambda x: natural_sort_key(x.name))
+        if p.is_file() and not p.name.startswith(".")
+    ]
+
+    # Mapa: norm_materia -> {"titulo": str, "itens": List[(period_idx, is_mat, rel_sub, Path)]}
+    materias_map: Dict[str, dict] = {}
+    ordem_materias: List[str] = []
+
+    def _coletar_pasta_materia(pasta_mat: Path, titulo_mat: str, period_idx: int):
+        chave = _norm_texto_busca(titulo_mat)
+        if chave not in materias_map:
+            materias_map[chave] = {"titulo": titulo_mat, "itens": []}
+            ordem_materias.append(chave)
+
+        for dirpath, dirnames, filenames in os.walk(pasta_mat):
+            dirnames.sort(key=natural_sort_key)
+            arqs = [
+                Path(dirpath) / f
+                for f in sorted(filenames, key=natural_sort_key)
+                if not f.startswith(".")
+            ]
+            if not arqs:
+                continue
+            rel_parts = Path(dirpath).relative_to(pasta_mat).parts
+            is_mat = any(_eh_pasta_materiais(part) for part in rel_parts)
+            rel_sub = " / ".join(rel_parts) if rel_parts else ""
+            for a in arqs:
+                materias_map[chave]["itens"].append((period_idx, is_mat, rel_sub, a))
+
+    period_dirs = [d for d in subdirs if _eh_pasta_periodo(d.name)]
+    other_dirs = [d for d in subdirs if not _eh_pasta_periodo(d.name)]
+
+    if period_dirs:
+        for p_idx, p_dir in enumerate(period_dirs):
+            p_subs = [
+                s
+                for s in sorted(p_dir.iterdir(), key=lambda x: natural_sort_key(x.name))
+                if s.is_dir() and not s.name.startswith(".")
+            ]
+            p_files = [
+                f
+                for f in sorted(p_dir.iterdir(), key=lambda x: natural_sort_key(x.name))
+                if f.is_file() and not f.name.startswith(".")
+            ]
+            for s_dir in p_subs:
+                _coletar_pasta_materia(s_dir, s_dir.name, p_idx)
+            if p_files:
+                chave_g = _norm_texto_busca("Geral")
+                if chave_g not in materias_map:
+                    materias_map[chave_g] = {"titulo": "Geral", "itens": []}
+                    ordem_materias.append(chave_g)
+                for f in p_files:
+                    materias_map[chave_g]["itens"].append((p_idx, False, "", f))
+        for o_dir in other_dirs:
+            _coletar_pasta_materia(o_dir, o_dir.name, len(period_dirs))
+    elif other_dirs and not (len(other_dirs) == 1 and _eh_pasta_materiais(other_dirs[0].name)):
+        for o_dir in other_dirs:
+            _coletar_pasta_materia(o_dir, o_dir.name, 0)
+    else:
+        # Usuário apontou diretamente para uma matéria única (ex.: Biologia/)
+        _coletar_pasta_materia(raiz, raiz.name or "Geral", 0)
+        soltos_raiz = []
+
+    plano: List[Tuple[Optional[str], List[Tuple[str, List[Path]]]]] = []
+
+    if soltos_raiz:
+        plano.append((None, [(raiz.name or "Geral", soltos_raiz)]))
+
+    ordem_materias.sort(key=lambda ch: natural_sort_key(materias_map[ch]["titulo"]))
+
+    for chave in ordem_materias:
+        info = materias_map[chave]
+        titulo = info["titulo"]
+        itens = info["itens"]
+        if not itens:
+            continue
+
+        # Agrupa por frente: (ordem_frente, nome_frente) -> {"aulas": [...], "materiais": [...]}
+        frentes_map: Dict[Tuple[int, str], dict] = {}
+        for period_idx, is_mat, rel_sub, arq in itens:
+            ord_f, nome_f = _detectar_frente_arquivo(arq, titulo, em_materiais=is_mat, rel_sub=rel_sub)
+            f_key = (ord_f, nome_f)
+            if f_key not in frentes_map:
+                frentes_map[f_key] = {"aulas": [], "materiais": []}
+            if is_mat:
+                frentes_map[f_key]["materiais"].append((period_idx, arq))
+            else:
+                frentes_map[f_key]["aulas"].append((period_idx, arq))
+
+        frentes_nomeadas = [k for k in frentes_map.keys() if k[1]]
+        secoes_top: List[Tuple[str, List[Path]]] = []
+
+        for f_key in sorted(frentes_map.keys(), key=lambda x: (x[0], natural_sort_key(x[1]))):
+            _, nome_f = f_key
+            bucket = frentes_map[f_key]
+            aulas_ord = [
+                a for _, a in sorted(bucket["aulas"], key=lambda x: (x[0], natural_sort_key(x[1].name)))
+            ]
+            mats_ord = [
+                a for _, a in sorted(bucket["materiais"], key=lambda x: (x[0], natural_sort_key(x[1].name)))
+            ]
+
+            if nome_f:
+                if aulas_ord:
+                    secoes_top.append((nome_f, aulas_ord))
+                if mats_ord:
+                    secoes_top.append((f"{nome_f} — Materiais Complementares", mats_ord))
+            else:
+                if aulas_ord:
+                    sec_lbl = "Aulas Gerais" if frentes_nomeadas else titulo
+                    secoes_top.append((sec_lbl, aulas_ord))
+                if mats_ord:
+                    sec_mat_lbl = (
+                        "Materiais Complementares (Geral)"
+                        if frentes_nomeadas
+                        else "Materiais Complementares"
+                    )
+                    secoes_top.append((sec_mat_lbl, mats_ord))
+
+        if secoes_top:
+            plano.append((titulo, secoes_top))
+
+    return plano
+
+
 def escanear_por_topicos(
     raiz: Path, modo: str = "subpastas"
 ) -> List[Tuple[Optional[str], List[Tuple[str, List[Path]]]]]:
     if not raiz.is_dir():
         raise FileNotFoundError(f"Pasta não encontrada: {raiz}")
+
+    if modo == "materias_frentes":
+        return _escanear_materias_com_frentes(raiz)
 
     if modo == "linha_unica":
         secoes_map: Dict[str, List[Path]] = {}
@@ -2838,33 +3094,50 @@ async def executar_tarefa_upload(params: dict, run_id: int):
 
                 mini_msg_id = None
                 if enable_tables:
-                    linhas_mini = "\n".join(
+                    linhas_lista = [
                         f"{tg} - {_html.escape(a.stem)}" for _, a, _, tg in pendentes
-                    )
+                    ]
                     titulo_mod = (
                         f"{nome_topico} • {sec_nome}"
                         if nome_topico and nome_topico != sec_nome
                         else sec_nome
                     )
-                    mini_html = (
-                        f"➥ <b>{_html.escape(titulo_mod)}</b>\n\n"
-                        f"<blockquote>{linhas_mini}</blockquote>"
-                    )
                     tkw_msg = _filtrar_kwargs_assinatura(
                         user_client.send_message,
                         _thread_kwargs(user_client.send_message, reply_topico),
                     )
-                    mini_msg = await _executar_com_floodwait(
-                        lambda: user_client.send_message(
-                            chat_obj.id,
-                            mini_html[:4000],
-                            parse_mode=enums.ParseMode.HTML,
-                            **tkw_msg,
-                        ),
-                        cancel_event,
-                        f"Mini Tabela {sec_nome}",
-                    )
-                    mini_msg_id = mini_msg.id
+                    blocos_mini: List[str] = []
+                    bloco_atual: List[str] = []
+                    tam_atual = 0
+                    for ln in linhas_lista:
+                        if bloco_atual and (tam_atual + len(ln) + 1) > 3600:
+                            blocos_mini.append("\n".join(bloco_atual))
+                            bloco_atual = [ln]
+                            tam_atual = len(ln)
+                        else:
+                            bloco_atual.append(ln)
+                            tam_atual += len(ln) + 1
+                    if bloco_atual:
+                        blocos_mini.append("\n".join(bloco_atual))
+
+                    for b_idx, bloco_txt in enumerate(blocos_mini, start=1):
+                        suf_parte = f" ({b_idx}/{len(blocos_mini)})" if len(blocos_mini) > 1 else ""
+                        mini_html = (
+                            f"➥ <b>{_html.escape(titulo_mod)}{suf_parte}</b>\n\n"
+                            f"<blockquote>{bloco_txt}</blockquote>"
+                        )
+                        mini_msg = await _executar_com_floodwait(
+                            lambda h=mini_html: user_client.send_message(
+                                chat_obj.id,
+                                h,
+                                parse_mode=enums.ParseMode.HTML,
+                                **tkw_msg,
+                            ),
+                            cancel_event,
+                            f"Mini Tabela {sec_nome}{suf_parte}",
+                        )
+                        if mini_msg_id is None:
+                            mini_msg_id = mini_msg.id
                     state.log(
                         f"Mini Tabela enviada: {titulo_mod} ({pendentes[0][3]} → {pendentes[-1][3]})",
                         "info",
@@ -3465,6 +3738,141 @@ def _limpar_legenda_midia(legenda: str, eh_video: bool = False) -> str:
     return "\n".join(linhas_limpas)
 
 
+def _preparar_capa_video_org(video_cover_cfg: dict) -> Optional[Path]:
+    if not isinstance(video_cover_cfg, dict) or not video_cover_cfg.get("enabled"):
+        return None
+    raw_path = str(video_cover_cfg.get("path") or "").strip().strip('"')
+    if not raw_path:
+        return None
+    origem = Path(raw_path).expanduser()
+    if not origem.is_file():
+        raise FileNotFoundError(f"Imagem de capa para vídeos não encontrada: {origem}")
+    dest_hd = TEMP_DIR / "org_video_cover_hd.jpg"
+    capa_ok = preparar_imagem_capa_hd(origem, dest_hd)
+    if not capa_ok:
+        raise ValueError("Não foi possível processar a imagem de capa em alta qualidade. Use JPG, PNG ou WEBP válido.")
+    return capa_ok
+
+
+def _extrair_cover_file_id_msg(sent_msg) -> Optional[str]:
+    v_sent = getattr(sent_msg, "video", None)
+    if v_sent is None:
+        return None
+    for attr in ("cover", "video_cover"):
+        c_obj = getattr(v_sent, attr, None)
+        if c_obj is None:
+            continue
+        fid = getattr(c_obj, "file_id", None)
+        if fid:
+            return str(fid)
+        if isinstance(c_obj, (list, tuple)) and c_obj:
+            fid_last = getattr(c_obj[-1], "file_id", None)
+            if fid_last:
+                return str(fid_last)
+    return None
+
+
+async def _org_enviar_video_com_capa_sem_download(
+    user_client: Client,
+    dest_id: int,
+    orig_msg,
+    file_id: str,
+    legenda_curta: str,
+    reply_to: Optional[int],
+    cancel_event: asyncio.Event,
+    rotulo: str,
+    rate_limiter: Optional[OrganizeRateLimiter],
+    video_cover_state: dict,
+):
+    """
+    Troca a capa do vídeo em Full HD SEM baixar o vídeo:
+    reenvia o vídeo por referência (file_id) aplicando cover/video_cover.
+    Reutiliza o file_id da capa após o primeiro envio para máxima velocidade.
+    """
+    cover_path: Optional[Path] = video_cover_state.get("path")
+    if not _imagem_valida(cover_path):
+        return None
+
+    sig_params = inspect.signature(user_client.send_video).parameters
+    cover_param = (
+        "cover"
+        if "cover" in sig_params
+        else ("video_cover" if "video_cover" in sig_params else None)
+    )
+
+    if cover_param is None:
+        if not video_cover_state.get("warned_unsupported"):
+            video_cover_state["warned_unsupported"] = True
+            state.log(
+                "Sua biblioteca Pyrogram atual não possui o parâmetro 'cover' em send_video "
+                "para trocar capa sem download. Atualize com 'pip install -U kurigram' "
+                "para ativar a troca instantânea de capa em Full HD. Enviando sem alterar a capa.",
+                "warn",
+            )
+        return None
+
+    vid_obj = getattr(orig_msg, "video", None)
+    tkw_v = _thread_kwargs(user_client.send_video, reply_to)
+    texto_puro = re.sub(r"<[^>]+>", "", legenda_curta).strip()[:1024]
+
+    async def _disparar_cover(cover_arg: str, usar_html: bool):
+        base_kw = {
+            "chat_id": dest_id,
+            "video": file_id,
+            cover_param: cover_arg,
+            "caption": (legenda_curta or None) if usar_html else (texto_puro or None),
+            "parse_mode": (enums.ParseMode.HTML if legenda_curta else None) if usar_html else None,
+            "duration": int(getattr(vid_obj, "duration", 0) or 0),
+            "width": int(getattr(vid_obj, "width", 0) or 0),
+            "height": int(getattr(vid_obj, "height", 0) or 0),
+            "supports_streaming": True,
+            **tkw_v,
+        }
+        vid_kw = _filtrar_kwargs_assinatura(user_client.send_video, base_kw)
+        return await _executar_com_floodwait(
+            lambda kw=vid_kw: user_client.send_video(**kw),
+            cancel_event,
+            f"{rotulo} (capa HD sem download)",
+            rate_limiter=rate_limiter,
+        )
+
+    cached_fid = video_cover_state.get("file_id")
+    tentativas_cover = [cached_fid, str(cover_path)] if cached_fid else [str(cover_path)]
+
+    for idx_t, cover_arg in enumerate(tentativas_cover):
+        try:
+            sent_msg = await _disparar_cover(cover_arg, usar_html=True)
+            novo_fid = _extrair_cover_file_id_msg(sent_msg)
+            if novo_fid:
+                video_cover_state["file_id"] = novo_fid
+            return sent_msg
+        except asyncio.CancelledError:
+            raise
+        except Exception as e_cov:
+            if idx_t == 0 and cached_fid:
+                video_cover_state["file_id"] = None
+                continue
+            if texto_puro and legenda_curta != texto_puro:
+                try:
+                    sent_msg = await _disparar_cover(str(cover_path), usar_html=False)
+                    novo_fid = _extrair_cover_file_id_msg(sent_msg)
+                    if novo_fid:
+                        video_cover_state["file_id"] = novo_fid
+                    return sent_msg
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    pass
+            state.log(
+                f"Aviso ao aplicar nova capa HD sem download em '{rotulo}': {e_cov}. "
+                "Usando envio padrão sem baixar o vídeo...",
+                "warn",
+            )
+            return None
+
+    return None
+
+
 async def _org_enviar_midia_limpa(
     user_client: Client,
     source_id: int,
@@ -3475,15 +3883,42 @@ async def _org_enviar_midia_limpa(
     rotulo: str,
     reply_to: Optional[int] = None,
     rate_limiter: Optional[OrganizeRateLimiter] = None,
+    video_cover_state: Optional[dict] = None,
 ):
     """
-    Envio resiliente em 4 camadas para vídeos e PDFs no Organizar:
+    Envio resiliente para vídeos e PDFs no Organizar:
+    0) Se troca de capa HD estiver ativa e item for vídeo: send_video por file_id + cover (ZERO download!)
     1) copy_message com legenda limpa HTML
     2) Reenvio direto por file_id (send_video / send_animation / send_video_note / send_document)
     3) copy_message sem sobrescrever legenda
     4) forward_messages com parâmetros filtrados pela assinatura real do Pyrogram (sem drop_author inválido)
     """
     legenda_curta = (nova_legenda_html or "")[:1024]
+    minfo = _extrair_info_midia_pyro(orig_msg) or {}
+    file_id = minfo.get("file_id")
+    kind = (minfo.get("kind") or "").lower()
+
+    # Camada 0: Troca instantânea de capa em Full HD SEM baixar o vídeo
+    if (
+        video_cover_state
+        and video_cover_state.get("path")
+        and file_id
+        and (kind == "video" or bool(minfo.get("is_video")))
+    ):
+        sent_com_capa = await _org_enviar_video_com_capa_sem_download(
+            user_client,
+            dest_id,
+            orig_msg,
+            file_id,
+            legenda_curta,
+            reply_to,
+            cancel_event,
+            rotulo,
+            rate_limiter,
+            video_cover_state,
+        )
+        if sent_com_capa is not None:
+            return sent_com_capa
 
     # Camada 1: copy_message com legenda limpa
     try:
@@ -3514,9 +3949,6 @@ async def _org_enviar_midia_limpa(
         )
 
     # Camada 2: Envio direto por file_id (instantâneo, sem baixar/reupar)
-    minfo = _extrair_info_midia_pyro(orig_msg) or {}
-    file_id = minfo.get("file_id")
-    kind = (minfo.get("kind") or "").lower()
     if file_id:
         texto_puro = re.sub(r"<[^>]+>", "", legenda_curta).strip()[:1024]
         try:
@@ -3988,6 +4420,21 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
         )
         cover_cfg = params.get("cover") or {}
         end_cfg = params.get("end_cover") or {}
+        video_cover_cfg = params.get("video_cover") or {}
+        video_cover_state: Optional[dict] = None
+        if isinstance(video_cover_cfg, dict) and video_cover_cfg.get("enabled"):
+            capa_hd_path = await asyncio.to_thread(_preparar_capa_video_org, video_cover_cfg)
+            if capa_hd_path:
+                video_cover_state = {
+                    "path": capa_hd_path,
+                    "file_id": None,
+                    "warned_unsupported": False,
+                }
+                tam_kb = round(capa_hd_path.stat().st_size / 1024.0, 1)
+                state.log(
+                    f"Troca de capa HD ativa nos vídeos (sem download): {capa_hd_path.name} ({tam_kb} KB, 4:4:4 Full HD).",
+                    "ok",
+                )
         tag_style = state.cfg.get("tag_style", "letras000")
         tag_prefix = state.cfg.get("tag_prefix", "AA")
         subpanel_cfg = params.get("subpanel") or {}
@@ -4313,6 +4760,7 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                             f"cópia {it['name']}",
                             reply_to=reply_topico,
                             rate_limiter=limiter,
+                            video_cover_state=video_cover_state,
                         )
                         ids_encaminhados.add(orig_msg.id)
                         novas_enviadas += 1
@@ -6792,6 +7240,7 @@ async def handle_scan_local(request: web.Request):
                 "pasta": nome_topico or (raiz.name or "Geral"),
                 "qtd": qtd_top,
                 "tamanho": formatar_tamanho(bytes_top),
+                "secoes": [{"nome": sn, "qtd": len(arqs)} for sn, arqs in secoes],
             }
         )
 
@@ -6909,6 +7358,74 @@ async def handle_organize_modules(request: web.Request):
             for m in modulos
         ]
         return web.json_response({"modules": resumo, "ignored_non_pdf_mp4": ignorados})
+    except Exception as e:
+        return web.json_response({"error": str(e)}, status=400)
+
+
+@exigir_auth
+async def handle_organize_upload_cover(request: web.Request):
+    try:
+        reader = await request.multipart()
+        field = None
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name in ("file", "cover", "image"):
+                field = part
+                break
+        if field is None:
+            return web.json_response({"error": "Nenhuma imagem enviada."}, status=400)
+
+        raw_name = Path(field.filename or "capa.jpg").name
+        ext = Path(raw_name).suffix.lower()
+        if ext not in IMAGE_EXTS:
+            ext = ".jpg"
+
+        raw_tmp = TEMP_DIR / f"org_cover_raw_{secrets.token_hex(4)}{ext}"
+        total = 0
+        max_raw = 15 * 1024 * 1024
+        with open(raw_tmp, "wb") as fp:
+            while True:
+                chunk = await field.read_chunk(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_raw:
+                    fp.close()
+                    raw_tmp.unlink(missing_ok=True)
+                    return web.json_response(
+                        {"error": "Imagem muito grande (máximo 15 MB)."}, status=400
+                    )
+                fp.write(chunk)
+
+        dest_hd = TEMP_DIR / f"org_cover_hd_{secrets.token_hex(4)}.jpg"
+        capa_ok = await asyncio.to_thread(preparar_imagem_capa_hd, raw_tmp, dest_hd)
+        raw_tmp.unlink(missing_ok=True)
+        if not capa_ok:
+            return web.json_response(
+                {"error": "Arquivo inválido. Envie uma imagem JPG, PNG ou WEBP."},
+                status=400,
+            )
+
+        w, h = 0, 0
+        try:
+            with Image.open(capa_ok) as im:
+                w, h = im.size
+        except Exception:
+            pass
+
+        size_kb = round(capa_ok.stat().st_size / 1024.0, 1)
+        return web.json_response(
+            {
+                "ok": True,
+                "path": str(capa_ok),
+                "name": raw_name,
+                "width": w,
+                "height": h,
+                "size_kb": size_kb,
+            }
+        )
     except Exception as e:
         return web.json_response({"error": str(e)}, status=400)
 
@@ -7724,6 +8241,46 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
               <div class="field">
                 <label class="field-label" for="orgIntroMessage">Mensagem Inicial (opcional)</label>
                 <input type="text" id="orgIntroMessage" placeholder="Ex.: Acervo organizado — {pasta}" />
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>🖼️ Modificar Capa dos Vídeos (Full HD — sem baixar o vídeo)</strong>
+                  <span>Troca a capa dos vídeos por outra imagem em alta qualidade instantaneamente</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUseVideoCover" onchange="toggleOrgVideoCover()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgVideoCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgVideoCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" onchange="uploadOrgVideoCover(this)" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgVideoCover" onclick="$('orgVideoCoverFile').click()">🖼️ Escolher Imagem</button>
+                  <button class="btn btn-sm" type="button" onclick="clearOrgVideoCover()">Limpar</button>
+                  <span id="orgVideoCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgVideoCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgVideoCoverImg" class="org-vcover-preview-img" alt="Prévia da nova capa" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgVideoCoverName">Nova capa HD</strong>
+                    <span id="orgVideoCoverMeta">Qualidade máxima Full HD (4:4:4)</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgVideoCoverPath">Ou informe o caminho local da nova capa (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgVideoCoverPath" placeholder="/caminho/para/nova_capa_hd.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>⚡</span>
+                  <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por <code>file_id</code> aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
               </div>
             </div>
           </div>
@@ -9200,9 +9757,55 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
       notify("Modelo aplicado nos vídeos e PDFs!");
     }
 
+    function toggleOrgVideoCover() {
+      $("orgVideoCoverBox").classList.toggle("hidden", !$("orgUseVideoCover").checked);
+    }
+
+    function clearOrgVideoCover() {
+      $("orgVideoCoverPath").value = "";
+      $("orgVideoCoverFile").value = "";
+      $("orgVideoCoverUploadMsg").textContent = "";
+      $("orgVideoCoverPreview").classList.add("hidden");
+    }
+
+    async function uploadOrgVideoCover(inputEl) {
+      const f = inputEl.files && inputEl.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgVideoCover");
+      const msg = $("orgVideoCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Processando capa em Full HD...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa");
+        $("orgVideoCoverPath").value = data.path;
+        $("orgVideoCoverImg").src = URL.createObjectURL(f);
+        $("orgVideoCoverName").textContent = data.name || f.name;
+        $("orgVideoCoverMeta").textContent = `${data.width}×${data.height} px • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgVideoCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa HD pronta ✓";
+        notify("Nova capa HD preparada (sem download de vídeo)!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function iniciarOrganizarPersonalizado() {
       const cid = $("orgSourceSelect").value;
       if (!cid) return notify("Selecione uma origem no Telegram.", "error");
+      if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
+        return notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+      }
       const tid = $("orgTopicSelect").value;
       try {
         await api("/api/organize/start", {
@@ -9221,6 +9824,10 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
             custom_block_format: $("orgBlockFormat").value,
             intro_message: $("orgIntroMessage").value.trim(),
             custom_items: orgCustomEdits,
+            video_cover: {
+              enabled: $("orgUseVideoCover").checked,
+              path: $("orgVideoCoverPath").value.trim(),
+            },
           }),
         });
         notify("Organização personalizada iniciada!");
@@ -10267,6 +10874,7 @@ def criar_app() -> web.Application:
     app.router.add_get("/api/organize/topics", handle_organize_topics)
     app.router.add_get("/api/organize/modules", handle_organize_modules)
     app.router.add_get("/api/organize/preview_items", handle_organize_preview_items)
+    app.router.add_post("/api/organize/upload_cover", handle_organize_upload_cover)
     app.router.add_post("/api/organize/start", handle_organize_start)
 
     app.router.add_get("/gdrive", handle_gdrive_page)

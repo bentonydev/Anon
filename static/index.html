@@ -294,6 +294,7 @@
                 <label class="field-label">Modo de Organização</label>
                 <select id="upOrgMode">
                   <option value="subpastas">Por Subpastas (1º nível = Tópicos)</option>
+                  <option value="materias_frentes">Matérias Completas (Unir Semestres + Separar Frentes 1, 2, 3)</option>
                   <option value="linha_unica">Linha Única (Ordem Crescente)</option>
                 </select>
               </div>
@@ -1086,8 +1087,48 @@
             </div>
 
             <div class="field">
-              <label class="field-label">Tag Antes da Aula + PDF (preserva a capa original de cada aula)</label>
+              <label class="field-label">Tag Antes da Aula + PDF</label>
               <textarea id="orgLessonTagTpl" data-tg-editor style="min-height:58px;">{tag_aula} — {nome}</textarea>
+            </div>
+
+            <div class="option-box" style="margin-top:14px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>🖼️ Modificar Capa dos Vídeos (Full HD — sem baixar o vídeo)</strong>
+                  <span>Aplica outra imagem de capa em alta qualidade em todos os vídeos do Organizar instantaneamente</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUseVideoCover" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgVideoCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgVideoCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgVideoCover" onclick="$('orgVideoCoverFile').click()">🖼️ Escolher Imagem</button>
+                  <button class="btn btn-sm" type="button" id="btnClearOrgVideoCover">Limpar</button>
+                  <span id="orgVideoCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgVideoCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgVideoCoverImg" class="org-vcover-preview-img" alt="Prévia da nova capa" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgVideoCoverName">Nova capa HD</strong>
+                    <span id="orgVideoCoverMeta">Qualidade máxima Full HD (4:4:4)</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgVideoCoverPath">Ou informe o caminho local da nova capa (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgVideoCoverPath" placeholder="/caminho/para/nova_capa_hd.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>⚡</span>
+                  <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por referência (<code>file_id</code>) aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
+              </div>
             </div>
 
             <h2 class="section-title" style="margin-top:16px;">5. Capa Final (Encerramento Opcional)</h2>
@@ -2970,6 +3011,49 @@
       renderOrgPreview();
     };
 
+    $("orgUseVideoCover").onchange = () => {
+      $("orgVideoCoverBox").classList.toggle("hidden", !$("orgUseVideoCover").checked);
+    };
+
+    $("btnClearOrgVideoCover").onclick = () => {
+      $("orgVideoCoverPath").value = "";
+      $("orgVideoCoverFile").value = "";
+      $("orgVideoCoverUploadMsg").textContent = "";
+      $("orgVideoCoverPreview").classList.add("hidden");
+    };
+
+    $("orgVideoCoverFile").onchange = async (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgVideoCover");
+      const msg = $("orgVideoCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Processando capa em Full HD...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa");
+        $("orgVideoCoverPath").value = data.path;
+        $("orgVideoCoverImg").src = URL.createObjectURL(f);
+        $("orgVideoCoverName").textContent = data.name || f.name;
+        $("orgVideoCoverMeta").textContent = `${data.width}×${data.height} px • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgVideoCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa HD pronta ✓";
+        notify("Nova capa HD preparada (sem download de vídeo)!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
     $("orgEndCoverType").onchange = () => {
       $("orgEndCoverPathBox").classList.toggle("hidden", $("orgEndCoverType").value === "none");
       renderOrgPreview();
@@ -3238,6 +3322,10 @@
             text: $("orgEndText").value,
             text_block_format: blockFormatMap["orgEndText"] || "none",
           },
+          video_cover: {
+            enabled: $("orgUseVideoCover").checked,
+            path: $("orgVideoCoverPath").value.trim(),
+          },
           speed: {
             preset: $("orgSpeedPreset").value,
             batch_size: Number($("orgBatchSize").value || 25),
@@ -3246,6 +3334,10 @@
             use_bots: $("orgUseBots").checked,
           },
         };
+        if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
+          notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+          return;
+        }
         $("btnStartOrganize").disabled = true;
         await api("/api/organize/start", { method: "POST", body: JSON.stringify(payload) });
         notify("Organização iniciada! Acompanhe no Monitor abaixo.");
@@ -3614,15 +3706,21 @@
               : `${rem.existing}/${rem.total} no destino • faltam ${rem.missing}`)
           : `${g.qtd} arquivo(s)${g.tamanho ? " • " + g.tamanho : ""}`;
 
+        const secoesChips = Array.isArray(g.secoes) && g.secoes.length
+          ? `<div class="topic-fronts-wrap">${g.secoes.map((s) => `<span class="topic-front-chip">${escHtml(s.nome)} <b>(${s.qtd})</b></span>`).join("")}</div>`
+          : "";
+
         const row = document.createElement("label");
         row.className = "switch-row";
-        row.style.padding = "5px 0";
+        row.style.padding = "7px 0";
+        row.style.alignItems = "flex-start";
         row.innerHTML = `
           <div class="switch-meta">
             <strong>${escHtml(nome)}</strong>
             <span style="color:${completo ? "var(--ok)" : "var(--text-muted)"}">${escHtml(statusTxt)}</span>
+            ${secoesChips}
           </div>
-          <span class="switch">
+          <span class="switch" style="margin-top:2px;">
             <input type="checkbox" class="topic-chk" value="${escHtml(nome)}" ${completo ? "" : "checked"} />
             <span class="slider"></span>
           </span>

@@ -790,6 +790,46 @@
                 <input type="text" id="orgIntroMessage" placeholder="Ex.: Acervo organizado — {pasta}" />
               </div>
             </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>🖼️ Modificar Capa dos Vídeos (Full HD — sem baixar o vídeo)</strong>
+                  <span>Troca a capa dos vídeos por outra imagem em alta qualidade instantaneamente</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUseVideoCover" onchange="toggleOrgVideoCover()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgVideoCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgVideoCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" onchange="uploadOrgVideoCover(this)" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgVideoCover" onclick="$('orgVideoCoverFile').click()">🖼️ Escolher Imagem</button>
+                  <button class="btn btn-sm" type="button" onclick="clearOrgVideoCover()">Limpar</button>
+                  <span id="orgVideoCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgVideoCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgVideoCoverImg" class="org-vcover-preview-img" alt="Prévia da nova capa" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgVideoCoverName">Nova capa HD</strong>
+                    <span id="orgVideoCoverMeta">Qualidade máxima Full HD (4:4:4)</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgVideoCoverPath">Ou informe o caminho local da nova capa (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgVideoCoverPath" placeholder="/caminho/para/nova_capa_hd.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>⚡</span>
+                  <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por <code>file_id</code> aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2264,9 +2304,55 @@
       notify("Modelo aplicado nos vídeos e PDFs!");
     }
 
+    function toggleOrgVideoCover() {
+      $("orgVideoCoverBox").classList.toggle("hidden", !$("orgUseVideoCover").checked);
+    }
+
+    function clearOrgVideoCover() {
+      $("orgVideoCoverPath").value = "";
+      $("orgVideoCoverFile").value = "";
+      $("orgVideoCoverUploadMsg").textContent = "";
+      $("orgVideoCoverPreview").classList.add("hidden");
+    }
+
+    async function uploadOrgVideoCover(inputEl) {
+      const f = inputEl.files && inputEl.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgVideoCover");
+      const msg = $("orgVideoCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Processando capa em Full HD...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa");
+        $("orgVideoCoverPath").value = data.path;
+        $("orgVideoCoverImg").src = URL.createObjectURL(f);
+        $("orgVideoCoverName").textContent = data.name || f.name;
+        $("orgVideoCoverMeta").textContent = `${data.width}×${data.height} px • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgVideoCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa HD pronta ✓";
+        notify("Nova capa HD preparada (sem download de vídeo)!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function iniciarOrganizarPersonalizado() {
       const cid = $("orgSourceSelect").value;
       if (!cid) return notify("Selecione uma origem no Telegram.", "error");
+      if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
+        return notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+      }
       const tid = $("orgTopicSelect").value;
       try {
         await api("/api/organize/start", {
@@ -2285,6 +2371,10 @@
             custom_block_format: $("orgBlockFormat").value,
             intro_message: $("orgIntroMessage").value.trim(),
             custom_items: orgCustomEdits,
+            video_cover: {
+              enabled: $("orgUseVideoCover").checked,
+              path: $("orgVideoCoverPath").value.trim(),
+            },
           }),
         });
         notify("Organização personalizada iniciada!");

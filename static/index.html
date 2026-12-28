@@ -306,6 +306,19 @@
 
             <div id="scanResultBox" class="status-msg" style="margin-bottom:14px;"></div>
 
+            <div class="option-box" style="margin-bottom:12px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📚 Associar Materiais Complementares (PDFs) antes de cada aula</strong>
+                  <span>Lê títulos, frentes e semanas para posicionar os PDFs logo antes do respectivo vídeo (suporta vários PDFs por aula)</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="upPairMaterials" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+
             <div id="topicFilterBox" class="option-box hidden">
               <div class="row" style="justify-content:space-between;margin-bottom:8px;">
                 <strong style="font-size:12.5px;">Tópicos a enviar (desmarque os já completos)</strong>
@@ -1073,22 +1086,35 @@
           </div>
 
           <div class="glass-panel">
-            <h2 class="section-title">4. Sumário de Subpasta &amp; Tag Antes da Aula + PDF</h2>
+            <h2 class="section-title">4. Sumário das Aulas &amp; Tag da Aula (PDFs acima sem repetir)</h2>
 
             <div class="vars-hint">
-              Sumário: <code>{subpasta}</code> <code>{tag_principal}</code> <code>{lista_aulas}</code> <code>{indice}</code> <code>{total_arquivos}</code><br/>
-              Aula/PDF: <code>{tag_aula}</code> <code>{tag_principal}</code> <code>{subpasta}</code> <code>{nome}</code> <code>{indice}</code>
+              Sumário (enviado 1x só com as aulas): <code>{subpasta}</code> <code>{tag_principal}</code> <code>{lista_aulas}</code> <code>{indice}</code> <code>{total_arquivos}</code><br/>
+              Tag da Aula (1x por aula, antes dos PDFs + vídeo): <code>{tag_aula}</code> <code>{tag_principal}</code> <code>{subpasta}</code> <code>{nome}</code> <code>{indice}</code>
             </div>
 
             <div class="field">
-              <label class="field-label">Painel de # de Cada Subpasta (Sumário)</label>
+              <label class="field-label">Sumário das Aulas do Tópico (1x — não repete para PDFs)</label>
               <textarea id="orgSubpanelTpl" data-tg-editor>➥ **{subpasta}** ({tag_principal})
 {lista_aulas}</textarea>
             </div>
 
             <div class="field">
-              <label class="field-label">Tag Antes da Aula + PDF</label>
+              <label class="field-label">Tag da Aula (1x por aula — PDFs correspondentes ficam acima, depois o vídeo)</label>
               <textarea id="orgLessonTagTpl" data-tg-editor style="min-height:58px;">{tag_aula} — {nome}</textarea>
+            </div>
+
+            <div class="option-box" style="margin-top:14px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📚 Reorganizar Materiais Complementares (PDFs) antes de cada aula</strong>
+                  <span>Associa cada PDF ao respectivo vídeo por título/frente/semanas e coloca 1 ou vários PDFs imediatamente antes da aula (e separa Frentes)</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgPairMaterials" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
             </div>
 
             <div class="option-box" style="margin-top:14px;">
@@ -3239,8 +3265,12 @@
 
         html += `
           <div class="tg-bubble">
-            <div class="media-chip">ITEM DENTRO DO TÓPICO 01 (CAPA ORIGINAL INTACTA)</div>
+            <div class="media-chip">BLOCO DA AULA 01 (TAG 1x → PDFs CORRESPONDENTES ACIMA → VÍDEO)</div>
             <div>${renderTgHtmlPreview(lessonTxt, blockFormatMap["orgLessonTagTpl"])}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">
+              📄 Materiais/PDFs correspondentes à aula (sem repetir tag/sumário)<br/>
+              🎬 Vídeo da aula logo abaixo
+            </div>
           </div>
         `;
       }
@@ -3295,6 +3325,7 @@
           include_text_messages: $("orgIncludeTextMsgs").checked,
           caption_mode: $("orgCaptionMode").value,
           include_filename: $("orgIncludeFilename").checked,
+          pair_materials: $("orgPairMaterials").checked,
           custom_items: orgItemEdits,
           cover: {
             type: $("orgCoverType").value,
@@ -3749,7 +3780,7 @@
       if ($("topicCheckboxesList")) $("topicCheckboxesList").innerHTML = "";
     }
 
-    ["upRootPath", "upOrgMode"].forEach((id) => {
+    ["upRootPath", "upOrgMode", "upPairMaterials"].forEach((id) => {
       if ($(id)) $(id).addEventListener("change", limparScanLocalERemoto);
     });
     if ($("upDestId")) $("upDestId").addEventListener("change", limparScanRemoto);
@@ -3792,6 +3823,7 @@
           body: JSON.stringify({
             root_path: $("upRootPath").value,
             org_mode: $("upOrgMode").value,
+            pair_materials: $("upPairMaterials").checked,
           }),
         });
         lastScannedGroups = r.grupos || [];
@@ -3826,6 +3858,7 @@
             root_path: rootPath,
             org_mode: orgMode,
             dest_id: destId,
+            pair_materials: $("upPairMaterials").checked,
           }),
         });
 
@@ -3889,6 +3922,7 @@
       const payload = {
         root_path: rootPath,
         org_mode: orgMode,
+        pair_materials: $("upPairMaterials").checked,
         selected_topics: selectedTopics,
         preset_id: $("upPresetSelect").value,
         use_progress_db: $("upUseProgressDb").checked,

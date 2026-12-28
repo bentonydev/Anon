@@ -794,6 +794,19 @@
             <div class="option-box" style="margin-top:8px;">
               <label class="switch-row">
                 <div class="switch-meta">
+                  <strong>📚 Reorganizar Materiais Complementares (PDFs) antes de cada aula</strong>
+                  <span>Associa cada PDF ao respectivo vídeo por título/frente/semanas e coloca 1 ou vários PDFs imediatamente antes da aula (e separa Frentes)</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgPairMaterials" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
                   <strong>🖼️ Modificar Capa dos Vídeos (Full HD — sem baixar o vídeo)</strong>
                   <span>Troca a capa dos vídeos por outra imagem em alta qualidade instantaneamente</span>
                 </div>
@@ -2366,6 +2379,7 @@
             include_text_messages: $("orgIncludeText").checked,
             caption_mode: $("orgCaptionMode").value,
             include_filename: $("orgIncludeFilename").checked,
+            pair_materials: $("orgPairMaterials").checked,
             custom_template: $("orgCustomTemplate").value.trim(),
             custom_footer: $("orgCustomFooter").value.trim(),
             custom_block_format: $("orgBlockFormat").value,

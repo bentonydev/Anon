@@ -1,12 +1,12 @@
 {
-  "version": "2.7.0",
+  "version": "2.8.0",
   "release_date": "2026-12-27",
   "release_url": "https://github.com/bentonydev/Anon",
   "download_url": "https://github.com/bentonydev/Anon/archive/refs/heads/main.zip",
   "notes": [
-    "Upload Local: novo modo 'Matérias Completas' que une 1° e 2° Semestre no mesmo tópico por matéria e separa automaticamente Frente 1, 2, 3 (e frentes nominais).",
-    "Organizar: opção de modificar a capa dos vídeos em Full HD (1920px Q98 4:4:4) instantaneamente, sem baixar o vídeo.",
-    "Capa de vídeo em qualidade máxima Full HD no Upload Local e Google Drive (cover 1920px 4:4:4 + thumb 320px Lanczos).",
-    "Aviso automático de nova versão disponível e tutorial passo a passo para atualização local."
+    "Associação inteligente de Materiais Complementares (PDFs) ANTES de cada respectiva aula (por título, frente, aula e semanas) no Upload Local e no Organizar.",
+    "Correção do progresso em tempo real (barra e MB/s) + lock de sessão SQLite + alerta de tgcrypto.",
+    "Upload Local: modo 'Matérias Completas' unindo 1° e 2° Semestre no mesmo tópico e separando Frente 1, 2 e 3.",
+    "Organizar: opção de modificar a capa dos vídeos em Full HD sem baixar o vídeo."
   ]
 }

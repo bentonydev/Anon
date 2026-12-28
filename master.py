@@ -9,6 +9,7 @@ Otimizado para baixo uso de RAM, partições secundárias (NTFS/exFAT) e organiz
 import asyncio
 import gc
 import html as _html
+import importlib.util
 import inspect
 import json
 import logging
@@ -20,6 +21,7 @@ import sqlite3
 import subprocess
 import time
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote, urlencode, urlparse
@@ -56,14 +58,14 @@ except ImportError:
 
 # ======================== CONFIGURAÇÃO GLOBAL ========================
 
-APP_VERSION = "2.7.0"
+APP_VERSION = "2.8.0"
 APP_RELEASE_DATE = "2026-12-27"
 APP_DEFAULT_UPDATE_URL = "https://github.com/bentonydev/Anon"
 APP_CHANGELOG = [
-    "Upload Local: novo modo 'Matérias Completas' que une 1° e 2° Semestre no mesmo tópico por matéria e separa automaticamente Frente 1, 2, 3 (e frentes nominais).",
-    "Organizar: opção de modificar a capa dos vídeos em Full HD (1920px Q98 4:4:4) instantaneamente, sem baixar o vídeo.",
-    "Capa de vídeo em qualidade máxima Full HD no Upload Local e Google Drive (cover 1920px 4:4:4 + thumb 320px Lanczos).",
-    "Aviso de nova versão disponível no script local com tutorial passo a passo para atualização.",
+    "Associação inteligente de Materiais Complementares (PDFs) ANTES de cada respectiva aula (por título, frente, aula e semanas) no Upload Local e no Organizar.",
+    "Correção do progresso em tempo real (barra e MB/s) + lock de sessão SQLite + alerta de tgcrypto.",
+    "Upload Local: modo 'Matérias Completas' unindo 1° e 2° Semestre no mesmo tópico e separando Frente 1, 2 e 3.",
+    "Organizar: opção de modificar a capa dos vídeos em Full HD sem baixar o vídeo.",
 ]
 
 THUMB_MAX_DIM = 320
@@ -1299,11 +1301,21 @@ class AppState:
         self._update_cache: Optional[dict] = None
         self._update_cache_ts: float = 0.0
         self._update_cache_url: str = ""
+        self._user_client_lock: Optional[asyncio.Lock] = None
+        self._main_loop: Optional[asyncio.AbstractEventLoop] = None
 
     def _schedule_bg(self, coro):
         try:
             loop = asyncio.get_running_loop()
+            self._main_loop = loop
         except RuntimeError:
+            main_loop = self._main_loop
+            if main_loop is not None and not main_loop.is_closed():
+                try:
+                    main_loop.call_soon_threadsafe(self._schedule_bg, coro)
+                    return
+                except Exception:
+                    pass
             coro.close()
             return
         task = loop.create_task(coro)
@@ -1339,40 +1351,43 @@ class AppState:
         self.emit("log", item, force=True)
 
     async def garantir_user_client(self, parallel_conns: int = 2) -> Client:
-        if self.user_client and getattr(self.user_client, "is_connected", False):
-            try:
-                await asyncio.wait_for(self.user_client.get_me(), timeout=10.0)
-                return self.user_client
-            except Exception:
+        if self._user_client_lock is None:
+            self._user_client_lock = asyncio.Lock()
+        async with self._user_client_lock:
+            if self.user_client and getattr(self.user_client, "is_connected", False):
                 try:
-                    await self.user_client.stop()
+                    await asyncio.wait_for(self.user_client.get_me(), timeout=10.0)
+                    return self.user_client
                 except Exception:
-                    pass
-                self.user_client = None
+                    try:
+                        await self.user_client.stop()
+                    except Exception:
+                        pass
+                    self.user_client = None
 
-        api_id = self.cfg.get("api_id")
-        api_hash = self.cfg.get("api_hash")
-        session_name = self.cfg.get("session_name") or "conta_principal"
-        if not api_id or not api_hash:
-            raise RuntimeError("Conta Telegram não configurada.")
+            api_id = self.cfg.get("api_id")
+            api_hash = self.cfg.get("api_hash")
+            session_name = self.cfg.get("session_name") or "conta_principal"
+            if not api_id or not api_hash:
+                raise RuntimeError("Conta Telegram não configurada.")
 
-        session_file = SESSIONS_DIR / f"{session_name}.session"
-        if not session_file.is_file():
-            raise RuntimeError(
-                "Sessão Pyrogram não encontrada. Faça login novamente na aba Conta."
+            session_file = SESSIONS_DIR / f"{session_name}.session"
+            if not session_file.is_file():
+                raise RuntimeError(
+                    "Sessão Pyrogram não encontrada. Faça login novamente na aba Conta."
+                )
+
+            self.user_client = _build_pyro_client(
+                session_name=session_name,
+                api_id=int(api_id),
+                api_hash=str(api_hash),
+                parallel_conns=parallel_conns,
             )
-
-        self.user_client = _build_pyro_client(
-            session_name=session_name,
-            api_id=int(api_id),
-            api_hash=str(api_hash),
-            parallel_conns=parallel_conns,
-        )
-        await asyncio.wait_for(self.user_client.start(), timeout=25.0)
-        self.ghost = GhostManager(
-            self.user_client, bool(self.cfg.get("ghost_mode", True))
-        )
-        return self.user_client
+            await asyncio.wait_for(self.user_client.start(), timeout=25.0)
+            self.ghost = GhostManager(
+                self.user_client, bool(self.cfg.get("ghost_mode", True))
+            )
+            return self.user_client
 
     async def atualizar_diagnostico_conta(self) -> Optional[dict]:
         client = await self.garantir_user_client()
@@ -1540,8 +1555,423 @@ def _detectar_frente_arquivo(
     return (50, "")
 
 
+_MAT_STOPWORDS = {
+    "de", "da", "do", "das", "dos", "e", "a", "o", "os", "as", "em", "na", "no",
+    "nas", "nos", "com", "sem", "para", "por", "um", "uma", "uns", "umas", "que",
+    "sobre", "entre", "suas", "seus", "sua", "seu", "como", "ao", "aos", "pelo",
+    "pela", "ate", "ou", "se", "em", "noite", "not", "noturno", "online", "on",
+    "ext", "extensivo", "extn", "poliedro", "sp", "2024", "2025", "2026", "2027",
+    "aula", "aulas", "semana", "semanas", "frente", "parte", "partes", "continuacao",
+    "contunuacao", "reposicao", "gravada", "extra", "extras", "camera", "so",
+    "slides", "slide", "folhinha", "folhinhas", "ppt", "pptx", "pdf", "docx", "zoom",
+    "lacunas", "preencher", "gabarito", "revisado", "copia", "lista", "listas",
+    "complementar", "complementares", "aprofundamento", "roteiro", "tabela",
+    "tabelas", "comparativa", "comparativas", "projecao", "rabiscada", "exercicios",
+    "exercicio", "questoes", "questao", "resumo", "apostila", "fa", "prof", "edu",
+    "leite", "bio", "fis", "fisica", "qui", "quimica", "mat", "matematica", "geo",
+    "geografia", "hist", "historia", "port", "portugues", "filosofia", "sociologia",
+    "ingles", "biologia", "atualidades", "literatura", "redacao", "inter", "int",
+    "texto", "gramatica", "hg", "hb", "f1", "f2", "f3", "f4", "bio1", "bio2",
+    "bio3", "fis1", "fis2", "fis3", "qui1", "qui2", "qui3", "mat1", "mat2", "mat3",
+    "geo1", "geo2", "geo3", "i", "ii", "iii", "iv", "v",
+}
+
+_MAT_ABREV_MAP = {
+    "introd": ["introducao"],
+    "intro": ["introducao"],
+    "prot": ["proteinas", "proteica"],
+    "acid": ["acidos"],
+    "ac": ["acidos"],
+    "nucl": ["nucleicos"],
+    "sint": ["sintese"],
+    "orig": ["origem"],
+    "cel": ["celular", "celulares"],
+    "resp": ["respiracao", "respiratorios"],
+    "ferm": ["fermentacao"],
+    "fotos": ["fotossintese"],
+    "quimios": ["quimiossintese"],
+    "biomol": ["biomoleculas", "composicao", "quimica"],
+    "biomoleculas": ["biomoleculas", "composicao", "quimica"],
+    "membrana": ["membrana", "envoltorios"],
+    "envoltorios": ["envoltorios", "membrana"],
+    "especiacao": ["especiacao", "formacao", "novas", "especies"],
+    "interacoes": ["interacoes", "relacoes", "ecologicas"],
+    "cadeias": ["cadeias", "ciclos", "biogeoquimicos"],
+    "sintetica": ["sintetica", "moderna"],
+    "trigo": ["trigonometria"],
+    "eq": ["equacao"],
+    "sist": ["sistema", "sistemas"],
+    "hidrostat": ["hidrostatica"],
+    "eletromagnet": ["eletromagnetismo"],
+    "cinemat": ["cinematica"],
+    "dinam": ["dinamica"],
+    "termoquim": ["termoquimica"],
+    "equil": ["equilibrio"],
+    "inorg": ["inorganicas"],
+    "org": ["organica", "organicas"],
+    "socio": ["sociologia"],
+    "filo": ["filo", "filos"],
+    "vertebrados": ["vertebrados", "cordados"],
+}
+
+
+def _extrair_tokens_titulo(nome_arquivo: str) -> List[str]:
+    stem = Path(nome_arquivo).stem
+    s = _norm_texto_busca(stem)
+    s = re.sub(r"__so_camera", " ", s)
+    # Remove prefixo de índice + data no início dos vídeos (ex.: "01 - 09-02 - ")
+    s = re.sub(r"^\s*\d{1,3}\s*[-–]\s*\d{2}[-/]\d{2}\s*[-–]?\s*", " ", s)
+    # Remove sufixo numérico de cópia do Drive colado em palavra (ex: "algas1", "ambientais1", "evolucao2")
+    s = re.sub(r"([a-z]{4,})\d{1,2}\b", r"\1", s)
+    raw_tokens = re.findall(r"[a-z]{2,}", s)
+
+    tokens: List[str] = []
+    seen = set()
+    for t in raw_tokens:
+        if t in _MAT_STOPWORDS:
+            continue
+        expanded = _MAT_ABREV_MAP.get(t, [t])
+        for ex in expanded:
+            if len(ex) >= 3 and ex not in _MAT_STOPWORDS and ex not in seen:
+                seen.add(ex)
+                tokens.append(ex)
+    return tokens
+
+
+def _extrair_indices_aula_material(nome_arquivo: str) -> Tuple[Optional[int], Optional[int]]:
+    """
+    Retorna (aula_idx_1based, semana_par_idx_1based) extraídos do nome do PDF.
+    Ex.: 'folhinha_not_bio1_aula03_...' -> (3, None)
+         'BIO 2 Folhinha Aula 5 ...' -> (5, None)
+         'FOLHINHA - BIO 3 - semanas 5 e 6' -> (None, 3)
+    """
+    s = _norm_texto_busca(Path(nome_arquivo).stem)
+    m_sem = re.search(r"\bsemanas?\s*(\d{1,2})\b", s)
+    if m_sem:
+        sem_n = int(m_sem.group(1))
+        if 1 <= sem_n <= 40:
+            return (None, (sem_n + 1) // 2)
+
+    m_aula = re.search(r"\baulas?\s*0*(\d{1,2})\b", s)
+    if m_aula:
+        a_n = int(m_aula.group(1))
+        if 1 <= a_n <= 40:
+            return (a_n, None)
+
+    m_aula_colada = re.search(r"\baulas?0*(\d{1,2})(?:[ea]\d{1,2})?\b", s)
+    if m_aula_colada:
+        a_n = int(m_aula_colada.group(1))
+        if 1 <= a_n <= 40:
+            return (a_n, None)
+
+    return (None, None)
+
+
+def _extrair_data_video(nome_arquivo: str) -> str:
+    m = re.search(r"\b(\d{2}-\d{2})\b", nome_arquivo or "")
+    return m.group(1) if m else ""
+
+
+def _prioridade_ordem_material(nome_arquivo: str) -> Tuple[int, list]:
+    """Ordena materiais da mesma aula: Folhinha/Roteiro -> Slides/PPT -> Listas/Tabelas/Gabarito."""
+    s = _norm_texto_busca(nome_arquivo)
+    if "gabarito" in s:
+        p = 4
+    elif any(k in s for k in ("tabela", "filogenia", "lista", "exercicio", "questo", "aprofundamento")):
+        p = 3
+    elif any(k in s for k in ("slide", "ppt", "projecao")):
+        p = 2
+    elif any(k in s for k in ("folhinha", "roteiro")):
+        p = 1
+    else:
+        p = 2
+    return (p, natural_sort_key(nome_arquivo))
+
+
+def _token_combina(t1: str, t2: str) -> float:
+    if t1 == t2:
+        return 1.0
+    if len(t1) >= 5 and len(t2) >= 5:
+        pref_len = min(len(t1), len(t2), 6)
+        if t1[:pref_len] == t2[:pref_len] and abs(len(t1) - len(t2)) <= 5:
+            return 0.88
+        if len(t1) >= 6 and len(t2) >= 6 and abs(len(t1) - len(t2)) <= 3 and (t1 in t2 or t2 in t1):
+            return 0.82
+        ratio = SequenceMatcher(None, t1, t2).ratio()
+        if ratio >= 0.82:
+            return ratio * 0.9
+    return 0.0
+
+
+def _parear_materiais_com_aulas(
+    aulas: List[dict],
+    materiais: List[dict],
+) -> Tuple[Dict[int, List[dict]], List[dict]]:
+    """
+    Associa cada material (PDF/doc) à respectiva aula (vídeo), suportando
+    múltiplos materiais para a mesma aula.
+    Cada item em `aulas` tem: {"name": str, "period": int, "front": str, ...}
+    Cada item em `materiais` tem: {"name": str, "period": int, "front": str, ...}
+    Retorna: (mapa video_idx -> List[material_dict], lista de materiais não associados).
+    """
+    if not aulas or not materiais:
+        return {}, list(materiais)
+
+    vid_tokens = [_extrair_tokens_titulo(v["name"]) for v in aulas]
+    vid_dates = [_extrair_data_video(v["name"]) for v in aulas]
+
+    pos_front_period: List[int] = [0] * len(aulas)
+    pos_front_date: List[int] = [0] * len(aulas)
+    pos_front_all: List[int] = [0] * len(aulas)
+    cnt_fp: Dict[Tuple[str, int], int] = {}
+    cnt_fa: Dict[str, int] = {}
+    dates_fp: Dict[Tuple[str, int], List[str]] = {}
+
+    for i, v in enumerate(aulas):
+        fk = (v.get("front") or "", int(v.get("period", 0)))
+        cnt_fp[fk] = cnt_fp.get(fk, 0) + 1
+        pos_front_period[i] = cnt_fp[fk]
+
+        fonly = v.get("front") or ""
+        cnt_fa[fonly] = cnt_fa.get(fonly, 0) + 1
+        pos_front_all[i] = cnt_fa[fonly]
+
+        d = vid_dates[i] or f"idx_{i}"
+        dlist = dates_fp.setdefault(fk, [])
+        if d not in dlist:
+            dlist.append(d)
+        pos_front_date[i] = dlist.index(d) + 1
+
+    # Detecta se uma frente usa numeração dupla de apostila (ex.: 2 aulas da apostila por vídeo)
+    max_aula_por_frente: Dict[str, int] = {}
+    for mat in materiais:
+        mf = mat.get("front") or ""
+        a_n, _ = _extrair_indices_aula_material(mat["name"])
+        if a_n is not None and a_n > max_aula_por_frente.get(mf, 0):
+            max_aula_por_frente[mf] = a_n
+
+    doc_freq: Dict[str, int] = {}
+    for toks in vid_tokens:
+        for t in set(toks):
+            doc_freq[t] = doc_freq.get(t, 0) + 1
+    n_vids = max(1, len(aulas))
+
+    associados: Dict[int, List[dict]] = {}
+    nao_associados: List[dict] = []
+
+    for mat in materiais:
+        m_name = mat["name"]
+        m_front = mat.get("front") or ""
+        m_period = mat.get("period")
+        m_tokens = _extrair_tokens_titulo(m_name)
+        m_aula_num, m_sem_idx = _extrair_indices_aula_material(m_name)
+
+        if not m_tokens and m_aula_num is None and m_sem_idx is None:
+            nao_associados.append(mat)
+            continue
+
+        total_vids_frente = cnt_fa.get(m_front, 0)
+        usa_dupla_apostila = bool(
+            total_vids_frente >= 4 and max_aula_por_frente.get(m_front, 0) > int(total_vids_frente * 1.45)
+        )
+
+        melhor_idx = -1
+        melhor_score = 0.0
+
+        for i, v in enumerate(aulas):
+            v_front = v.get("front") or ""
+            v_period = v.get("period")
+
+            if m_front and v_front and m_front != v_front:
+                continue
+
+            v_toks = vid_tokens[i]
+            mesma_frente = bool(m_front and v_front and m_front == v_front)
+            mesmo_escopo = mesma_frente or (not m_front and not v_front)
+            mesmo_periodo = (m_period is not None and v_period is not None and m_period == v_period)
+
+            soma_pesos = 0.0
+            matched_cnt = 0
+            matched_raro = False
+            for mt in m_tokens:
+                best_t = 0.0
+                best_vt = ""
+                for vt in v_toks:
+                    sim = _token_combina(mt, vt)
+                    if sim > best_t:
+                        best_t = sim
+                        best_vt = vt
+                if best_t >= 0.80:
+                    matched_cnt += 1
+                    freq = doc_freq.get(best_vt, 1)
+                    idf = 1.0 + max(0.0, (n_vids - freq) / n_vids) * 2.0
+                    if freq <= 2 and len(mt) >= 5:
+                        matched_raro = True
+                        idf += 0.6
+                    soma_pesos += best_t * idf
+
+            overlap_m = (matched_cnt / max(1, len(m_tokens))) if m_tokens else 0.0
+            overlap_v = (matched_cnt / max(1, len(v_toks))) if v_toks else 0.0
+            title_score = soma_pesos * 2.1 + (overlap_m * 2.5) + (overlap_v * 1.5)
+
+            num_score = 0.0
+            if mesmo_escopo:
+                if m_sem_idx is not None and pos_front_date[i] == m_sem_idx:
+                    num_score = 6.5 if mesmo_periodo else 2.2
+                elif m_aula_num is not None:
+                    alvo_duplo = (m_aula_num + 1) // 2
+                    if usa_dupla_apostila and pos_front_all[i] == alvo_duplo:
+                        num_score = 5.5 if mesmo_periodo else 4.2
+                    elif mesmo_periodo and pos_front_period[i] == m_aula_num:
+                        num_score = 7.2
+                    elif pos_front_all[i] == m_aula_num:
+                        num_score = 4.0
+                    elif mesmo_periodo and abs(pos_front_period[i] - m_aula_num) == 1 and matched_cnt >= 1:
+                        num_score = 2.0
+
+            passou_criterio = (
+                (matched_cnt >= 2 and title_score >= 4.2)
+                or (matched_cnt == 1 and matched_raro and (mesmo_escopo or overlap_m >= 0.34 or overlap_v >= 0.25))
+                or (mesmo_escopo and num_score >= 4.2 and (matched_cnt >= 1 or len(m_tokens) <= 2))
+            )
+            if not passou_criterio:
+                continue
+
+            total_score = title_score + num_score
+            if mesma_frente:
+                total_score += 2.4
+            if mesmo_periodo:
+                total_score += 1.6
+
+            if total_score > melhor_score:
+                melhor_score = total_score
+                melhor_idx = i
+
+        if melhor_idx >= 0 and melhor_score >= 4.8:
+            associados.setdefault(melhor_idx, []).append(mat)
+        else:
+            nao_associados.append(mat)
+
+    for idx_v in associados:
+        associados[idx_v].sort(key=lambda m: _prioridade_ordem_material(m["name"]))
+
+    return associados, nao_associados
+
+
+def _reorganizar_itens_modulo_com_materiais(
+    items: List[dict],
+    titulo_modulo: str,
+) -> Tuple[List[dict], int]:
+    """
+    Para o Organizar: pega vídeos e PDFs/materiais de um módulo do Telegram,
+    reconhece frentes (se houver), associa cada PDF antes do respectivo vídeo
+    e mantém textos/materiais sem par organizados sem perder nenhum item.
+    """
+    aulas_info: List[dict] = []
+    mats_info: List[dict] = []
+    textos: List[dict] = []
+
+    for orig_idx, it in enumerate(items):
+        if it.get("is_text"):
+            textos.append((orig_idx, it))
+            continue
+        fname = str(it.get("file_name") or it.get("name") or f"item_{orig_idx}")
+        eh_vid = bool(it.get("is_video"))
+        ord_f, nome_f = _detectar_frente_arquivo(
+            Path(fname), titulo_modulo, em_materiais=not eh_vid
+        )
+        entry = {
+            "name": fname,
+            "period": 0,
+            "front": nome_f,
+            "front_ord": ord_f,
+            "orig_idx": orig_idx,
+            "item": it,
+        }
+        if eh_vid:
+            aulas_info.append(entry)
+        else:
+            mats_info.append(entry)
+
+    if not aulas_info or not mats_info:
+        return items, 0
+
+    # Ordena aulas por Frente (se houver frentes detectadas) preservando ordem original dentro de cada frente
+    tem_frentes = any(a["front"] for a in aulas_info)
+    if tem_frentes:
+        aulas_info.sort(key=lambda a: (a["front_ord"], natural_sort_key(a["front"]), a["orig_idx"]))
+
+    mapa_pareado, sobras = _parear_materiais_com_aulas(aulas_info, mats_info)
+    qtd_pareados = sum(len(v) for v in mapa_pareado.values())
+
+    # Agrupa por frente para manter PDFs avulsos da mesma frente ao final daquela frente
+    resultado: List[dict] = []
+
+    def _anexar_bloco_aula(idx_a: int, aula_entry: dict):
+        aula_it = dict(aula_entry["item"])
+        aula_it["_is_material_before_lesson"] = False
+        aula_it["_is_unpaired_material"] = False
+        aula_it["_start_of_lesson_block"] = None
+        mats_da_aula = mapa_pareado.get(idx_a, [])
+        aula_it["_has_materials_before"] = bool(mats_da_aula)
+        for m_pos, m in enumerate(mats_da_aula):
+            mat_it = dict(m["item"])
+            mat_it["_is_material_before_lesson"] = True
+            mat_it["_is_unpaired_material"] = False
+            mat_it["_paired_to_video_msg_id"] = aula_it["msg_id"]
+            mat_it["_start_of_lesson_block"] = aula_it["msg_id"] if m_pos == 0 else None
+            resultado.append(mat_it)
+        resultado.append(aula_it)
+
+    def _anexar_sobra(sobra_entry: dict):
+        s_it = dict(sobra_entry["item"])
+        s_it["_is_material_before_lesson"] = False
+        s_it["_is_unpaired_material"] = True
+        s_it["_start_of_lesson_block"] = None
+        resultado.append(s_it)
+
+    if tem_frentes:
+        sobras_por_frente: Dict[str, List[dict]] = {}
+        sobras_gerais: List[dict] = []
+        for s in sobras:
+            if s["front"]:
+                sobras_por_frente.setdefault(s["front"], []).append(s)
+            else:
+                sobras_gerais.append(s)
+
+        frentes_vistos: List[str] = []
+        for a in aulas_info:
+            if a["front"] not in frentes_vistos:
+                frentes_vistos.append(a["front"])
+
+        for f_nome in frentes_vistos:
+            for idx_a, a in enumerate(aulas_info):
+                if a["front"] != f_nome:
+                    continue
+                _anexar_bloco_aula(idx_a, a)
+            for s in sorted(sobras_por_frente.pop(f_nome, []), key=lambda x: _prioridade_ordem_material(x["name"])):
+                _anexar_sobra(s)
+
+        for f_rest in sorted(sobras_por_frente.keys(), key=natural_sort_key):
+            for s in sorted(sobras_por_frente[f_rest], key=lambda x: _prioridade_ordem_material(x["name"])):
+                _anexar_sobra(s)
+        for s in sorted(sobras_gerais, key=lambda x: _prioridade_ordem_material(x["name"])):
+            _anexar_sobra(s)
+    else:
+        for idx_a, a in enumerate(aulas_info):
+            _anexar_bloco_aula(idx_a, a)
+        for s in sorted(sobras, key=lambda x: _prioridade_ordem_material(x["name"])):
+            _anexar_sobra(s)
+
+    for _, t_it in textos:
+        resultado.append(t_it)
+
+    return resultado, qtd_pareados
+
+
 def _escanear_materias_com_frentes(
     raiz: Path,
+    pair_materials: bool = True,
 ) -> List[Tuple[Optional[str], List[Tuple[str, List[Path]]]]]:
     """
     Modo 'materias_frentes':
@@ -1550,6 +1980,8 @@ def _escanear_materias_com_frentes(
     - Dentro de cada tópico (matéria), reconhece e separa as Frentes (Frente 1,
       Frente 2, Frente 3, História do Brasil/Geral, Literatura, Filosofia/Sociologia, etc.),
       preservando a ordem 1° Semestre -> 2° Semestre dentro de cada Frente.
+    - Quando pair_materials=True, associa os PDFs/materiais de _Materiais Complementares
+      e os coloca IMEDIATAMENTE ANTES da respectiva aula (suportando 1 ou vários PDFs por aula).
     """
     subdirs = [
         p
@@ -1562,7 +1994,6 @@ def _escanear_materias_com_frentes(
         if p.is_file() and not p.name.startswith(".")
     ]
 
-    # Mapa: norm_materia -> {"titulo": str, "itens": List[(period_idx, is_mat, rel_sub, Path)]}
     materias_map: Dict[str, dict] = {}
     ordem_materias: List[str] = []
 
@@ -1617,7 +2048,6 @@ def _escanear_materias_com_frentes(
         for o_dir in other_dirs:
             _coletar_pasta_materia(o_dir, o_dir.name, 0)
     else:
-        # Usuário apontou diretamente para uma matéria única (ex.: Biologia/)
         _coletar_pasta_materia(raiz, raiz.name or "Geral", 0)
         soltos_raiz = []
 
@@ -1635,17 +2065,57 @@ def _escanear_materias_com_frentes(
         if not itens:
             continue
 
-        # Agrupa por frente: (ordem_frente, nome_frente) -> {"aulas": [...], "materiais": [...]}
-        frentes_map: Dict[Tuple[int, str], dict] = {}
+        aulas_entries: List[dict] = []
+        mats_entries: List[dict] = []
+
         for period_idx, is_mat, rel_sub, arq in itens:
             ord_f, nome_f = _detectar_frente_arquivo(arq, titulo, em_materiais=is_mat, rel_sub=rel_sub)
-            f_key = (ord_f, nome_f)
-            if f_key not in frentes_map:
-                frentes_map[f_key] = {"aulas": [], "materiais": []}
+            entry = {
+                "path": arq,
+                "name": arq.name,
+                "period": period_idx,
+                "front_ord": ord_f,
+                "front": nome_f,
+                "is_mat": is_mat,
+            }
             if is_mat:
-                frentes_map[f_key]["materiais"].append((period_idx, arq))
+                mats_entries.append(entry)
             else:
-                frentes_map[f_key]["aulas"].append((period_idx, arq))
+                aulas_entries.append(entry)
+
+        # Ordena aulas por Frente -> Semestre -> Ordem natural
+        aulas_entries.sort(
+            key=lambda e: (e["front_ord"], natural_sort_key(e["front"]), e["period"], natural_sort_key(e["name"]))
+        )
+
+        # Associa materiais (1 ou vários PDFs) antes de cada respectiva aula
+        mapa_pareado: Dict[int, List[dict]] = {}
+        mats_sobras: List[dict] = mats_entries
+        if pair_materials and aulas_entries and mats_entries:
+            aulas_video = [e for e in aulas_entries if e["path"].suffix.lower() in VIDEO_EXTS]
+            if aulas_video:
+                # Mapeia índices de aulas_entries que são vídeos
+                vid_global_indices = [
+                    idx for idx, e in enumerate(aulas_entries) if e["path"].suffix.lower() in VIDEO_EXTS
+                ]
+                mapa_v, mats_sobras = _parear_materiais_com_aulas(aulas_video, mats_entries)
+                for local_v_idx, mlist in mapa_v.items():
+                    mapa_pareado[vid_global_indices[local_v_idx]] = mlist
+
+        # Agrupa em seções por Frente
+        frentes_map: Dict[Tuple[int, str], dict] = {}
+        for idx_a, e in enumerate(aulas_entries):
+            f_key = (e["front_ord"], e["front"])
+            bucket = frentes_map.setdefault(f_key, {"aulas": [], "materiais": []})
+            # Coloca os PDFs associados IMEDIATAMENTE ANTES do vídeo!
+            for m in mapa_pareado.get(idx_a, []):
+                bucket["aulas"].append(m["path"])
+            bucket["aulas"].append(e["path"])
+
+        for m in sorted(mats_sobras, key=lambda x: (x["period"], _prioridade_ordem_material(x["name"]))):
+            f_key = (m["front_ord"], m["front"])
+            bucket = frentes_map.setdefault(f_key, {"aulas": [], "materiais": []})
+            bucket["materiais"].append(m["path"])
 
         frentes_nomeadas = [k for k in frentes_map.keys() if k[1]]
         secoes_top: List[Tuple[str, List[Path]]] = []
@@ -1653,27 +2123,28 @@ def _escanear_materias_com_frentes(
         for f_key in sorted(frentes_map.keys(), key=lambda x: (x[0], natural_sort_key(x[1]))):
             _, nome_f = f_key
             bucket = frentes_map[f_key]
-            aulas_ord = [
-                a for _, a in sorted(bucket["aulas"], key=lambda x: (x[0], natural_sort_key(x[1].name)))
-            ]
-            mats_ord = [
-                a for _, a in sorted(bucket["materiais"], key=lambda x: (x[0], natural_sort_key(x[1].name)))
-            ]
+            aulas_ord = bucket["aulas"]
+            mats_ord = bucket["materiais"]
 
             if nome_f:
                 if aulas_ord:
                     secoes_top.append((nome_f, aulas_ord))
                 if mats_ord:
-                    secoes_top.append((f"{nome_f} — Materiais Complementares", mats_ord))
+                    lbl_mat = (
+                        f"{nome_f} — Materiais Complementares (Extras)"
+                        if pair_materials and aulas_ord
+                        else f"{nome_f} — Materiais Complementares"
+                    )
+                    secoes_top.append((lbl_mat, mats_ord))
             else:
                 if aulas_ord:
                     sec_lbl = "Aulas Gerais" if frentes_nomeadas else titulo
                     secoes_top.append((sec_lbl, aulas_ord))
                 if mats_ord:
                     sec_mat_lbl = (
-                        "Materiais Complementares (Geral)"
-                        if frentes_nomeadas
-                        else "Materiais Complementares"
+                        "Materiais Complementares (Avulsos)"
+                        if (pair_materials and aulas_entries)
+                        else ("Materiais Complementares (Geral)" if frentes_nomeadas else "Materiais Complementares")
                     )
                     secoes_top.append((sec_mat_lbl, mats_ord))
 
@@ -1684,13 +2155,13 @@ def _escanear_materias_com_frentes(
 
 
 def escanear_por_topicos(
-    raiz: Path, modo: str = "subpastas"
+    raiz: Path, modo: str = "subpastas", pair_materials: bool = True
 ) -> List[Tuple[Optional[str], List[Tuple[str, List[Path]]]]]:
     if not raiz.is_dir():
         raise FileNotFoundError(f"Pasta não encontrada: {raiz}")
 
     if modo == "materias_frentes":
-        return _escanear_materias_com_frentes(raiz)
+        return _escanear_materias_com_frentes(raiz, pair_materials=pair_materials)
 
     if modo == "linha_unica":
         secoes_map: Dict[str, List[Path]] = {}
@@ -1941,11 +2412,12 @@ async def escanear_arquivos_no_destino(
     raiz: Path,
     modo: str,
     max_messages: Optional[int] = None,
+    pair_materials: bool = True,
 ) -> dict:
     chat_obj = await user_client.get_chat(dest_id)
     eh_forum, topicos_lista = await _listar_topicos_seguro(user_client, chat_obj)
 
-    plano = escanear_por_topicos(raiz, modo)
+    plano = escanear_por_topicos(raiz, modo, pair_materials=pair_materials)
     arquivos_com_topico: List[Tuple[Optional[str], Path]] = [
         (nome_topico, arq)
         for nome_topico, secoes in plano
@@ -2776,7 +3248,7 @@ async def _upload_unico_arquivo(
     ultimo_ts = inicio
     ultimo_bytes = 0
 
-    def cb(atual: int, total: int):
+    async def cb(atual: int, total: int):
         nonlocal ultimo_ts, ultimo_bytes
         if cancel_event.is_set():
             raise asyncio.CancelledError()
@@ -2929,7 +3401,8 @@ async def executar_tarefa_upload(params: dict, run_id: int):
 
         raiz = Path(params["root_path"].strip('"')).resolve()
         modo = params.get("org_mode", "subpastas")
-        plano_topicos = escanear_por_topicos(raiz, modo)
+        pair_materials = bool(params.get("pair_materials", True))
+        plano_topicos = escanear_por_topicos(raiz, modo, pair_materials=pair_materials)
         total_arquivos = sum(
             len(arqs) for _, secoes in plano_topicos for _, arqs in secoes
         )
@@ -3003,6 +3476,11 @@ async def executar_tarefa_upload(params: dict, run_id: int):
         )
         pool_workers = PyrogramWorkerPool(workers)
 
+        if importlib.util.find_spec("tgcrypto") is None:
+            state.log(
+                "⚠️ AVISO: 'tgcrypto' não está instalado! Sem ele, o Pyrogram usa criptografia lenta em Python puro (pyaes), travando a interface e deixando uploads muito lentos. Instale com: pip install -U tgcrypto",
+                "warn",
+            )
         state.log(
             f"Iniciando envio (Pyrogram): {total_arquivos} arquivo(s) | {len(plano_topicos)} tópico(s) | "
             f"DB: {'ATIVADO' if use_progress_db else 'DESATIVADO'} | "
@@ -4348,6 +4826,20 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
         else:
             modulos_ordenados = modulos
 
+        if bool(params.get("pair_materials", False)):
+            total_pareados_org = 0
+            for m in modulos_ordenados:
+                itens_reord, qtd_p = _reorganizar_itens_modulo_com_materiais(
+                    m["items"], m["title"]
+                )
+                m["items"] = itens_reord
+                m["count"] = len(itens_reord)
+                total_pareados_org += qtd_p
+            state.log(
+                f"Pareamento de materiais ativo no Organizar: {total_pareados_org} PDF(s)/material(is) posicionados antes das respectivas aulas.",
+                "ok",
+            )
+
         total_itens = sum(len(m["items"]) for m in modulos_ordenados)
         if max_novas is not None:
             total_itens = min(total_itens, max_novas)
@@ -4497,18 +4989,44 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                 break
 
             tag_principal = f"#{root_pref}{idx_m:02d}"
+            tem_videos_no_mod = any(
+                bool(it.get("is_video"))
+                for it in mod["items"]
+                if it["msg_id"] not in ids_encaminhados
+            )
             itens_novos = []
-            for idx_a, it in enumerate(mod["items"], start=1):
+            aula_seq_mod = 0
+            mapa_aula_por_vid_id: Dict[int, dict] = {}
+            aulas_sumario: List[Tuple[str, str]] = []
+
+            for it in mod["items"]:
                 if it["msg_id"] in ids_encaminhados:
                     state.upload_status["skipped"] += 1
                     continue
                 if max_novas is not None and (novas_enviadas + len(itens_novos)) >= max_novas:
                     atingiu_limite = True
                     break
-                tag_item = it.get("tag") or _gerar_tag_por_indice(
-                    global_tag_idx, tag_style, tag_prefix, idx_m, idx_a
+
+                eh_aula_principal = (
+                    bool(it.get("is_video"))
+                    if tem_videos_no_mod
+                    else (not bool(it.get("is_text")))
                 )
-                global_tag_idx += 1
+                if eh_aula_principal:
+                    aula_seq_mod += 1
+                    tag_item = it.get("tag") or _gerar_tag_por_indice(
+                        global_tag_idx, tag_style, tag_prefix, idx_m, aula_seq_mod
+                    )
+                    global_tag_idx += 1
+                    nome_aula_limpo = Path(it.get("file_name") or it["name"]).stem if it.get("file_name") else it["name"]
+                    aulas_sumario.append((tag_item, nome_aula_limpo))
+                    mapa_aula_por_vid_id[int(it["msg_id"])] = {
+                        "tag": tag_item,
+                        "nome": nome_aula_limpo,
+                        "indice": aula_seq_mod,
+                    }
+                else:
+                    tag_item = ""
                 itens_novos.append((it, tag_item))
 
             if not itens_novos:
@@ -4556,24 +5074,58 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                 await limiter.passo()
 
             if subpanel_tpl:
-                marcador_topico = _aplicar_bloco_html(
-                    f"{tag_principal} — {_html.escape(nome_topico_limpo)}",
-                    subpanel_cfg.get("block_format", "none"),
-                )
+                # Sumário enviado UMA ÚNICA VEZ por módulo/tópico contendo SOMENTE as aulas (sem repetir PDFs)
+                linhas_aulas_sum = [
+                    f"{tg} — {_html.escape(nm)}" for tg, nm in aulas_sumario
+                ]
+                blocos_sum: List[str] = []
+                if "{lista_aulas}" in subpanel_tpl and linhas_aulas_sum:
+                    bloco_cur: List[str] = []
+                    tam_cur = 0
+                    for ln in linhas_aulas_sum:
+                        if bloco_cur and (tam_cur + len(ln) + 1) > 3200:
+                            blocos_sum.append("\n".join(bloco_cur))
+                            bloco_cur = [ln]
+                            tam_cur = len(ln)
+                        else:
+                            bloco_cur.append(ln)
+                            tam_cur += len(ln) + 1
+                    if bloco_cur:
+                        blocos_sum.append("\n".join(bloco_cur))
+                else:
+                    blocos_sum.append("\n".join(linhas_aulas_sum))
+
                 w_sum = proximo_worker()
                 tkw_s = _filtrar_kwargs_assinatura(
                     w_sum["client"].send_message,
                     _thread_kwargs(w_sum["client"].send_message, reply_topico),
                 )
-                await _executar_com_floodwait(
-                    lambda cl=w_sum["client"], did=w_sum["dest_id"], p=marcador_topico, kw=tkw_s: cl.send_message(
-                        did, p, parse_mode=enums.ParseMode.HTML, **kw
-                    ),
-                    cancel_event,
-                    f"tópico {nome_topico_limpo}",
-                    rate_limiter=limiter,
-                )
-                await limiter.passo()
+                for b_i, lista_txt in enumerate(blocos_sum, start=1):
+                    suf_p = f" ({b_i}/{len(blocos_sum)})" if len(blocos_sum) > 1 else ""
+                    sum_raw = (
+                        subpanel_tpl.replace("{subpasta}", f"{_html.escape(nome_topico_limpo)}{suf_p}")
+                        .replace("{pasta}", f"{_html.escape(nome_topico_limpo)}{suf_p}")
+                        .replace("{tag_principal}", tag_principal)
+                        .replace("{lista_aulas}", lista_txt)
+                        .replace("{indice}", str(idx_m))
+                        .replace("{total_arquivos}", str(len(aulas_sumario) or len(itens_novos)))
+                    )
+                    sum_html = _render_template_html(
+                        sum_raw,
+                        {},
+                        subpanel_cfg.get("block_format", "none"),
+                    )
+                    await _executar_com_floodwait(
+                        lambda cl=w_sum["client"], did=w_sum["dest_id"], p=sum_html, kw=tkw_s: cl.send_message(
+                            did, p, parse_mode=enums.ParseMode.HTML, **kw
+                        ),
+                        cancel_event,
+                        f"sumário {nome_topico_limpo}{suf_p}",
+                        rate_limiter=limiter,
+                    )
+                    await limiter.passo()
+
+            tags_enviadas_vid: set = set()
 
             for start_i in range(0, len(itens_novos), LOTE_ENCAMINHAMENTO_ORG):
                 if cancel_event.is_set():
@@ -4621,15 +5173,44 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                         item_mode = caption_mode
                     edited_txt = str(item_ov.get("text") or "").strip()
 
+                    # Tag/cabeçalho da aula: enviada UMA ÚNICA VEZ por aula (NUNCA repetida para PDFs).
+                    # Se a aula tem PDFs associados acima dela, a tag da aula abre o bloco antes do 1º PDF.
+                    tag_bloco_info = None
+                    tag_vid_key = None
                     if lesson_tpl:
+                        paired_vid_id = it.get("_paired_to_video_msg_id")
+                        if (
+                            paired_vid_id is not None
+                            and int(paired_vid_id) in mapa_aula_por_vid_id
+                            and int(paired_vid_id) not in tags_enviadas_vid
+                        ):
+                            tag_vid_key = int(paired_vid_id)
+                            tag_bloco_info = mapa_aula_por_vid_id[tag_vid_key]
+                        elif (
+                            not it.get("_is_material_before_lesson")
+                            and not it.get("_is_unpaired_material")
+                            and tag_aula
+                            and (bool(it.get("is_video")) or not tem_videos_no_mod)
+                            and int(it["msg_id"]) not in tags_enviadas_vid
+                        ):
+                            tag_vid_key = int(it["msg_id"])
+                            tag_bloco_info = mapa_aula_por_vid_id.get(tag_vid_key) or {
+                                "tag": tag_aula,
+                                "nome": it["name"],
+                                "indice": start_i + offset,
+                            }
+
+                    if tag_bloco_info:
+                        if tag_vid_key is not None:
+                            tags_enviadas_vid.add(tag_vid_key)
                         w_tag = proximo_worker()
                         tag_raw = (
-                            lesson_tpl.replace("{tag_aula}", tag_aula)
-                            .replace("{tag}", tag_aula)
+                            lesson_tpl.replace("{tag_aula}", tag_bloco_info["tag"])
+                            .replace("{tag}", tag_bloco_info["tag"])
                             .replace("{tag_principal}", tag_principal)
                             .replace("{subpasta}", _html.escape(nome_topico_limpo))
-                            .replace("{nome}", _html.escape(it["name"]))
-                            .replace("{indice}", str(start_i + offset))
+                            .replace("{nome}", _html.escape(tag_bloco_info["nome"]))
+                            .replace("{indice}", str(tag_bloco_info["indice"]))
                         )
                         tag_html = _aplicar_bloco_html(
                             tag_raw, lesson_cfg.get("block_format", "none")
@@ -4643,7 +5224,7 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                                 did, txt, parse_mode=enums.ParseMode.HTML, **kw
                             ),
                             cancel_event,
-                            f"tag {it['name']}",
+                            f"tag {tag_bloco_info['nome']}",
                             rate_limiter=limiter,
                         )
                         await limiter.passo()
@@ -7217,8 +7798,9 @@ async def handle_scan_local(request: web.Request):
     body = await request.json()
     raiz = Path(str(body.get("root_path") or "").strip().strip('"')).resolve()
     modo = body.get("org_mode", "subpastas")
+    pair_materials = bool(body.get("pair_materials", True))
     try:
-        plano = escanear_por_topicos(raiz, modo)
+        plano = escanear_por_topicos(raiz, modo, pair_materials=pair_materials)
     except Exception as e:
         return web.json_response({"error": str(e)}, status=400)
 
@@ -7269,9 +7851,10 @@ async def handle_check_remote(request: web.Request):
         client = await state.garantir_user_client()
         raiz = Path(str(body.get("root_path") or "").strip().strip('"')).resolve()
         modo = body.get("org_mode", "subpastas")
+        pair_materials = bool(body.get("pair_materials", True))
         state.log("Iniciando scanner do destino no Telegram...", "info")
         res = await escanear_arquivos_no_destino(
-            client, dest_id, raiz, modo, max_messages=None
+            client, dest_id, raiz, modo, max_messages=None, pair_materials=pair_materials
         )
         state.log(
             f"Scanner concluído ({res['scanned_messages']} msgs, {res['topics_detected']} tópico(s)): "
@@ -8242,6 +8825,19 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
                 <label class="field-label" for="orgIntroMessage">Mensagem Inicial (opcional)</label>
                 <input type="text" id="orgIntroMessage" placeholder="Ex.: Acervo organizado — {pasta}" />
               </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📚 Reorganizar Materiais Complementares (PDFs) antes de cada aula</strong>
+                  <span>Associa cada PDF ao respectivo vídeo por título/frente/semanas e coloca 1 ou vários PDFs imediatamente antes da aula (e separa Frentes)</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgPairMaterials" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
             </div>
 
             <div class="option-box" style="margin-top:8px;">
@@ -9819,6 +10415,7 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
             include_text_messages: $("orgIncludeText").checked,
             caption_mode: $("orgCaptionMode").value,
             include_filename: $("orgIncludeFilename").checked,
+            pair_materials: $("orgPairMaterials").checked,
             custom_template: $("orgCustomTemplate").value.trim(),
             custom_footer: $("orgCustomFooter").value.trim(),
             custom_block_format: $("orgBlockFormat").value,
@@ -10834,6 +11431,11 @@ async def on_shutdown(app: web.Application):
 
 def criar_app() -> web.Application:
     app = web.Application(client_max_size=16 * 1024 * 1024)
+
+    async def on_startup(_app):
+        state._main_loop = asyncio.get_running_loop()
+
+    app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
 
     app.router.add_get("/", handle_index)

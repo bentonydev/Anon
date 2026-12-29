@@ -1,12 +1,12 @@
 {
-  "version": "2.8.0",
-  "release_date": "2026-12-27",
+  "version": "3.0.0",
+  "release_date": "2026-12-28",
   "release_url": "https://github.com/bentonydev/Anon",
   "download_url": "https://github.com/bentonydev/Anon/archive/refs/heads/main.zip",
   "notes": [
-    "Associação inteligente de Materiais Complementares (PDFs) ANTES de cada respectiva aula (por título, frente, aula e semanas) no Upload Local e no Organizar.",
-    "Correção do progresso em tempo real (barra e MB/s) + lock de sessão SQLite + alerta de tgcrypto.",
-    "Upload Local: modo 'Matérias Completas' unindo 1° e 2° Semestre no mesmo tópico e separando Frente 1, 2 e 3.",
-    "Organizar: opção de modificar a capa dos vídeos em Full HD sem baixar o vídeo."
+    "Organizar: Capa Quadrada (1:1, 320×320 Q98 4:4:4) para PDFs via streaming rápido em RAM + Troca de Capa Full HD em vídeos sem download (Kurigram video_cover).",
+    "Organizar: controle completo e opcional para remover #hashtags e excesso de info (tamanho, duração, resolução), paleta de emojis, ícones, separadores, Dica, Sumário só das aulas e legendas personalizáveis.",
+    "Upload Local + Organizar: modo 'Matérias Completas' (1° + 2° Semestre no mesmo tópico, Frentes 1/2/3 separadas) e associação inteligente de PDFs ANTES de cada aula.",
+    "Capa Full HD 1920px 4:4:4 no Upload Local e Google Drive + barra de progresso ao vivo corrigida."
   ]
 }

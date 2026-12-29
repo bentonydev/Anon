@@ -109,7 +109,7 @@
         <div class="gate-controls-bar">
           <button id="gateVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão instalada e tutorial de atualização">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
           <button id="gateEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco (ativa automaticamente em 60s)">
             <span class="eco-dot"></span>
@@ -221,7 +221,7 @@
 
           <button id="topVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão do script e tutorial para atualizar">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
 
           <div class="row" style="gap:8px;padding:4px 10px;border-radius:99px;border:1px solid var(--border);background:var(--surface-sub);">
@@ -1086,22 +1086,215 @@
           </div>
 
           <div class="glass-panel">
-            <h2 class="section-title">4. Sumário das Aulas &amp; Tag da Aula (PDFs acima sem repetir)</h2>
+            <h2 class="section-title">4. Limpeza, Emojis, Ícones, Legendas &amp; Sumário</h2>
 
             <div class="vars-hint">
-              Sumário (enviado 1x só com as aulas): <code>{subpasta}</code> <code>{tag_principal}</code> <code>{lista_aulas}</code> <code>{indice}</code> <code>{total_arquivos}</code><br/>
-              Tag da Aula (1x por aula, antes dos PDFs + vídeo): <code>{tag_aula}</code> <code>{tag_principal}</code> <code>{subpasta}</code> <code>{nome}</code> <code>{indice}</code>
+              Legendas (Vídeo/PDF): <code>{icon}</code> <code>{sep}</code> <code>{nome}</code> <code>{arquivo}</code> <code>{frente}</code> <code>{pasta}</code> <code>{tag}</code> <code>{legenda}</code><br/>
+              Sumário: <code>{subpasta}</code> <code>{tag_principal}</code> <code>{lista_aulas}</code> <code>{icon_modulo}</code> <code>{icon_aula}</code> <code>{sep}</code> <code>{total_aulas}</code>
             </div>
 
-            <div class="field">
-              <label class="field-label">Sumário das Aulas do Tópico (1x — não repete para PDFs)</label>
-              <textarea id="orgSubpanelTpl" data-tg-editor>➥ **{subpasta}** ({tag_principal})
+            <div class="option-box" style="margin-bottom:12px;">
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>🧹 Remover #hashtags antigas das legendas (aulas e PDFs)</strong>
+                  <span>Limpa tags como #AA000, #F01 ou #MOD01 herdadas do canal de origem</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgStripHashtags" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>✂️ Remover excesso de informações (tamanho, duração, resolução)</strong>
+                  <span>Remove MB/GB, 01:32:36, 1080p/720p, 💾/⏱/📐 e caminhos de pasta das legendas</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgStripMeta" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>📋 Enviar Sumário das Aulas no topo (1x — nunca repete para PDFs)</strong>
+                  <span>Desmarque se não quiser enviar mensagem de sumário</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgSendSummary" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>🏷️ Enviar mensagem de #TAG separada antes de cada aula</strong>
+                  <span>Opcional: desative para não enviar nenhuma mensagem de # antes dos vídeos/PDFs</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgSendLessonTag" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>💡 Adicionar bloco "▸ Dica:" antes do Sumário</strong>
+                  <span>Exibe uma caixa de instrução personalizada (em citação/blockquote) acima do conteúdo</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgTipEnabled" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <!-- PALETA DE EMOJIS E ÍCONES EDITÁVEIS -->
+            <div class="emoji-picker-bar" id="orgEmojiPicker">
+              <span class="emoji-picker-label">Inserir emoji:</span>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('▶️')">▶️</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🎬')">🎬</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🎥')">🎥</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('📄')">📄</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('📚')">📚</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('📌')">📌</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('☣️')">☣️</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('‼️')">‼️</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🔍')">🔍</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('⭐')">⭐</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🔥')">🔥</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('✨')">✨</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('▸')">▸</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('➥')">➥</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('•')">•</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('–')">–</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('💎')">💎</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('⚡')">⚡</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🎯')">🎯</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('🎓')">🎓</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('📂')">📂</button>
+              <button type="button" class="emoji-chip" onclick="insertOrgEmoji('✅')">✅</button>
+            </div>
+
+            <div class="icon-grid-5">
+              <div class="field" style="margin:0;">
+                <label class="field-label" for="orgVideoIcon">Ícone Vídeo</label>
+                <input type="text" id="orgVideoIcon" class="org-emoji-target" value="▶️" placeholder="vazio = sem" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label" for="orgPdfIcon">Ícone PDF</label>
+                <input type="text" id="orgPdfIcon" class="org-emoji-target" value="📄" placeholder="vazio = sem" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label" for="orgSummaryItemIcon">Ícone Sumário</label>
+                <input type="text" id="orgSummaryItemIcon" class="org-emoji-target" value="☣️" placeholder="vazio = sem" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label" for="orgSummarySectionIcon">Ícone Frente</label>
+                <input type="text" id="orgSummarySectionIcon" class="org-emoji-target" value="‼️" placeholder="vazio = sem" />
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label" for="orgSeparator">Separador</label>
+                <input type="text" id="orgSeparator" class="org-emoji-target" value="•" placeholder="• ou –" />
+              </div>
+            </div>
+
+            <!-- LEGENDAS PERSONALIZÁVEIS DE VÍDEO E PDF -->
+            <div class="option-box" style="margin-bottom:12px;">
+              <div class="grid-2">
+                <div class="field">
+                  <label class="field-label" for="orgVideoCaptionMode">Legenda dos Vídeos (Aulas)</label>
+                  <select id="orgVideoCaptionMode">
+                    <option value="template" selected>Personalizada (modelo + ícone abaixo)</option>
+                    <option value="keep_clean">Manter legenda original limpa</option>
+                    <option value="empty">Sem legenda (vídeo limpo)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="orgPdfCaptionMode">Legenda dos PDFs (Materiais)</label>
+                  <select id="orgPdfCaptionMode">
+                    <option value="empty" selected>Sem legenda (só o arquivo limpo)</option>
+                    <option value="template">Personalizada (modelo + ícone abaixo)</option>
+                    <option value="keep_clean">Manter legenda original limpa</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="orgVideoCaptionTplBox" class="field" style="margin-bottom:8px;">
+                <label class="field-label">Modelo da Legenda do Vídeo (use o botão Citação/Blockquote na barra se quiser igual ao print)</label>
+                <textarea id="orgVideoCaptionTpl" class="org-emoji-target" data-tg-editor style="min-height:54px;">{icon} {sep} {nome}</textarea>
+              </div>
+
+              <div id="orgPdfCaptionTplBox" class="field hidden" style="margin-bottom:0;">
+                <label class="field-label">Modelo da Legenda do PDF</label>
+                <textarea id="orgPdfCaptionTpl" class="org-emoji-target" data-tg-editor style="min-height:54px;">{icon} {sep} {nome}</textarea>
+              </div>
+            </div>
+
+            <!-- DICA OPCIONAL -->
+            <div id="orgTipBox" class="option-box hidden" style="margin-bottom:12px;">
+              <div class="field" style="margin-bottom:8px;">
+                <label class="field-label" for="orgTipTitle">Título da Dica</label>
+                <input type="text" id="orgTipTitle" class="org-emoji-target" value="▸ Dica:" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label class="field-label">Texto da Dica (vai em citação/blockquote acima do sumário)</label>
+                <textarea id="orgTipText" class="org-emoji-target" data-tg-editor style="min-height:60px;">🔍 Clique nos links {prefixo} das aulas para abrir os vídeos. Use a tag {tag_principal} para localizar este módulo.</textarea>
+              </div>
+            </div>
+
+            <!-- SUMÁRIO DAS AULAS -->
+            <div id="orgSummaryBox" class="option-box" style="margin-bottom:12px;">
+              <div class="grid-2" style="margin-bottom:8px;">
+                <label class="switch-row">
+                  <div class="switch-meta">
+                    <strong>Incluir #TAG no Sumário</strong>
+                    <span>Desmarque para listar aulas sem #</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="orgSummaryIncludeTags" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+                <label class="switch-row">
+                  <div class="switch-meta">
+                    <strong>Agrupar por Frente no Sumário</strong>
+                    <span>Separa Frente 1, 2, 3 com ícone</span>
+                  </div>
+                  <span class="switch">
+                    <input type="checkbox" id="orgSummaryGroupFronts" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+              </div>
+
+              <div id="orgSummaryTagCfgRow" class="grid-2" style="margin-bottom:8px;">
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgLessonTagStyle">Estilo das #TAGs das Aulas</label>
+                  <select id="orgLessonTagStyle">
+                    <option value="prefixo_num2" selected>Prefixo + 2 dígitos (ex: #F01, #F02)</option>
+                    <option value="prefixo_num">Prefixo + 3 dígitos (ex: #A001, #A002)</option>
+                    <option value="letras000">Letras + 000 (ex: #AA000, #AB000)</option>
+                    <option value="modulo_aula">Módulo + Aula (ex: #M01A01)</option>
+                  </select>
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgLessonTagPrefix">Prefixo da Tag das Aulas</label>
+                  <input type="text" id="orgLessonTagPrefix" value="F" placeholder="Ex: F, A, AA" />
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <label class="field-label">Modelo do Sumário das Aulas (1x por tópico — não repete para PDFs)</label>
+                <textarea id="orgSubpanelTpl" class="org-emoji-target" data-tg-editor>▸ Conteúdo:
 {lista_aulas}</textarea>
+              </div>
             </div>
 
-            <div class="field">
-              <label class="field-label">Tag da Aula (1x por aula — PDFs correspondentes ficam acima, depois o vídeo)</label>
-              <textarea id="orgLessonTagTpl" data-tg-editor style="min-height:58px;">{tag_aula} — {nome}</textarea>
+            <div id="orgLessonTagTplBox" class="field hidden">
+              <label class="field-label">Modelo da Tag Separada Antes da Aula (1x por aula — PDFs ficam acima do vídeo sem repetir)</label>
+              <textarea id="orgLessonTagTpl" class="org-emoji-target" data-tg-editor style="min-height:58px;">{tag_aula} {sep} {nome}</textarea>
             </div>
 
             <div class="option-box" style="margin-top:14px;">
@@ -1153,6 +1346,46 @@
                 <div class="thumb-hd-note" style="margin-top:0;">
                   <span>⚡</span>
                   <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por referência (<code>file_id</code>) aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:14px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📄 Capa Quadrada para PDFs (1:1 • 320×320 Máxima Qualidade)</strong>
+                  <span>Recorta automaticamente em quadrado 1:1 (JPEG Q98 4:4:4) e aplica a capa em todos os PDFs do Organizar</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUsePdfCover" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgPdfCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgPdfCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgPdfCover" onclick="$('orgPdfCoverFile').click()">📄 Escolher Imagem (1:1)</button>
+                  <button class="btn btn-sm" type="button" id="btnClearOrgPdfCover">Limpar</button>
+                  <span id="orgPdfCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgPdfCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgPdfCoverImg" class="org-vcover-preview-img square" alt="Prévia da capa quadrada do PDF" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgPdfCoverName">Capa quadrada 1:1</strong>
+                    <span id="orgPdfCoverMeta">320×320 px • JPEG Q98 4:4:4</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgPdfCoverPath">Ou informe o caminho local da imagem (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgPdfCoverPath" placeholder="/caminho/para/capa_pdf.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>📐</span>
+                  <span><strong>Corte quadrado 1:1 automático (320×320 • 4:4:4):</strong> como o Telegram só permite trocar capa sem download em <em>vídeos</em>, para PDFs o script faz um streaming ultrarrápido direto em <strong>RAM</strong> (sem gravar em disco, ~1s por PDF) mantendo <strong>zero download nos vídeos</strong>.</span>
                 </div>
               </div>
             </div>
@@ -1453,12 +1686,12 @@
         <div class="update-version-grid">
           <div class="update-stat-box">
             <div class="update-stat-label">Versão Local Instalada</div>
-            <div class="update-stat-val" id="updCurrentVer">v2.5.0</div>
+            <div class="update-stat-val" id="updCurrentVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updCurrentDate">—</div>
           </div>
           <div class="update-stat-box">
             <div class="update-stat-label">Última Versão Disponível</div>
-            <div class="update-stat-val accent" id="updLatestVer">v2.5.0</div>
+            <div class="update-stat-val accent" id="updLatestVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updStatusText">Clique em Verificar Agora</div>
           </div>
         </div>
@@ -3041,6 +3274,49 @@
       $("orgVideoCoverBox").classList.toggle("hidden", !$("orgUseVideoCover").checked);
     };
 
+    $("orgUsePdfCover").onchange = () => {
+      $("orgPdfCoverBox").classList.toggle("hidden", !$("orgUsePdfCover").checked);
+    };
+
+    $("btnClearOrgPdfCover").onclick = () => {
+      $("orgPdfCoverPath").value = "";
+      $("orgPdfCoverFile").value = "";
+      $("orgPdfCoverUploadMsg").textContent = "";
+      $("orgPdfCoverPreview").classList.add("hidden");
+    };
+
+    $("orgPdfCoverFile").onchange = async (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgPdfCover");
+      const msg = $("orgPdfCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Recortando em quadrado 1:1 (320×320 Q98)...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover?square=1", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa de PDF");
+        $("orgPdfCoverPath").value = data.path;
+        $("orgPdfCoverImg").src = URL.createObjectURL(f);
+        $("orgPdfCoverName").textContent = data.name || f.name;
+        $("orgPdfCoverMeta").textContent = `${data.width}×${data.height} px (1:1) • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgPdfCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa quadrada 1:1 pronta ✓";
+        notify("Capa quadrada 1:1 para PDFs preparada em máxima qualidade!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
     $("btnClearOrgVideoCover").onclick = () => {
       $("orgVideoCoverPath").value = "";
       $("orgVideoCoverFile").value = "";
@@ -3208,6 +3484,78 @@
       renderOrgPreview();
     }
 
+    // ======================== EMOJIS, LIMPEZA & ESTILO NO ORGANIZAR ========================
+
+    let lastOrgEmojiTarget = null;
+    document.addEventListener("focusin", (ev) => {
+      if (ev.target && ev.target.classList && ev.target.classList.contains("org-emoji-target")) {
+        lastOrgEmojiTarget = ev.target;
+      }
+    });
+
+    function insertOrgEmoji(emoji) {
+      const el = lastOrgEmojiTarget || $("orgVideoCaptionTpl");
+      if (!el) return;
+      el.focus();
+      const start = el.selectionStart != null ? el.selectionStart : el.value.length;
+      const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+      el.value = el.value.slice(0, start) + emoji + el.value.slice(end);
+      const pos = start + emoji.length;
+      try { el.setSelectionRange(pos, pos); } catch {}
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function syncOrgStyleVisibility() {
+      if ($("orgVideoCaptionTplBox")) {
+        $("orgVideoCaptionTplBox").classList.toggle("hidden", $("orgVideoCaptionMode").value !== "template");
+      }
+      if ($("orgPdfCaptionTplBox")) {
+        $("orgPdfCaptionTplBox").classList.toggle("hidden", $("orgPdfCaptionMode").value !== "template");
+      }
+      if ($("orgSummaryBox")) {
+        $("orgSummaryBox").classList.toggle("hidden", !$("orgSendSummary").checked);
+      }
+      if ($("orgSummaryTagCfgRow")) {
+        $("orgSummaryTagCfgRow").classList.toggle("hidden", !$("orgSummaryIncludeTags").checked && !$("orgSendLessonTag").checked);
+      }
+      if ($("orgLessonTagTplBox")) {
+        $("orgLessonTagTplBox").classList.toggle("hidden", !$("orgSendLessonTag").checked);
+      }
+      if ($("orgTipBox")) {
+        $("orgTipBox").classList.toggle("hidden", !$("orgTipEnabled").checked);
+      }
+    }
+
+    function sampleOrgLessonTag(idx) {
+      const style = $("orgLessonTagStyle") ? $("orgLessonTagStyle").value : "prefixo_num2";
+      const pref = (($("orgLessonTagPrefix") ? $("orgLessonTagPrefix").value : "F") || "F").toUpperCase().replace(/[^A-Z0-9_]/g, "") || "F";
+      if (style === "prefixo_num2") return `#${pref}${String(idx + 1).padStart(2, "0")}`;
+      if (style === "prefixo_num") return `#${pref}${String(idx + 1).padStart(3, "0")}`;
+      if (style === "modulo_aula") return `#${pref.slice(0, 3)}01A${String(idx + 1).padStart(2, "0")}`;
+      return sampleTag(idx);
+    }
+
+    [
+      "orgStripHashtags", "orgStripMeta", "orgSendSummary", "orgSendLessonTag",
+      "orgTipEnabled", "orgSummaryIncludeTags", "orgSummaryGroupFronts",
+      "orgVideoCaptionMode", "orgPdfCaptionMode", "orgLessonTagStyle",
+    ].forEach((id) => {
+      if ($(id)) {
+        $(id).addEventListener("change", () => {
+          syncOrgStyleVisibility();
+          renderOrgPreview();
+        });
+      }
+    });
+
+    [
+      "orgVideoIcon", "orgPdfIcon", "orgSummaryItemIcon", "orgSummarySectionIcon",
+      "orgSeparator", "orgLessonTagPrefix", "orgVideoCaptionTpl", "orgPdfCaptionTpl",
+      "orgTipTitle", "orgTipText",
+    ].forEach((id) => {
+      if ($(id)) $(id).addEventListener("input", renderOrgPreview);
+    });
+
     function renderOrgPreview() {
       const pref = ($("orgRootTagPrefix").value || "MOD").toUpperCase().replace(/[^A-Z0-9_]/g, "");
       const destKindLabel = $("orgDestKind").value === "forum"
@@ -3234,46 +3582,112 @@
         </div>
       `;
 
-      if (orgModules.length > 0) {
-        const first = orgModules[0];
-        const t1 = sampleTag(0);
-        const listaAulas = (first.sampleLessons || ["Aula 01", "PDF 01"])
-          .map((n, j) => `${sampleTag(j)} - ${escHtml(n)}`)
+      const first = orgModules.length > 0 ? orgModules[0] : { title: "Biologia", count: 3, sampleLessons: ["01 - Introdução a Biologia", "02 - Composição Química"] };
+      const vidIcon = $("orgVideoIcon") ? $("orgVideoIcon").value : "▶️";
+      const pdfIcon = $("orgPdfIcon") ? $("orgPdfIcon").value : "📄";
+      const sumItemIcon = $("orgSummaryItemIcon") ? $("orgSummaryItemIcon").value : "☣️";
+      const sumSecIcon = $("orgSummarySectionIcon") ? $("orgSummarySectionIcon").value : "‼️";
+      const sep = $("orgSeparator") ? $("orgSeparator").value : "•";
+      const sepPad = sep ? ` ${sep} ` : " ";
+      const t1 = sampleOrgLessonTag(0);
+      const lessonPref = (($("orgLessonTagPrefix") ? $("orgLessonTagPrefix").value : "F") || "F").toUpperCase();
+
+      if ($("orgTipEnabled") && $("orgTipEnabled").checked && $("orgTipText").value.trim()) {
+        const tipBody = $("orgTipText").value
+          .replace(/\{prefixo\}/g, `#${lessonPref}`)
+          .replace(/\{tag_principal\}/g, `#${pref}01`)
+          .replace(/\{subpasta\}/g, first.title);
+        html += `
+          <div class="tg-bubble">
+            <div class="media-chip">DICA ACIMA DO SUMÁRIO</div>
+            <div>${escHtml($("orgTipTitle").value || "")}\n${renderTgHtmlPreview(tipBody, blockFormatMap["orgTipText"] || "blockquote")}</div>
+          </div>
+        `;
+      }
+
+      if (!$("orgSendSummary") || $("orgSendSummary").checked) {
+        const icAula = sumItemIcon ? `${sumItemIcon} ` : "";
+        const icSec = sumSecIcon ? `${sumSecIcon} ` : "";
+        const incTags = !$("orgSummaryIncludeTags") || $("orgSummaryIncludeTags").checked;
+        const grpFrentes = $("orgSummaryGroupFronts") && $("orgSummaryGroupFronts").checked;
+        const headerFr = grpFrentes ? `${icSec}= ${first.title} › Frente 1\n` : "";
+        const listaAulas = headerFr + (first.sampleLessons || ["01 - Introdução a Biologia", "02 - Composição Química"])
+          .slice(0, 3)
+          .map((n, j) => incTags ? `${icAula}${sampleOrgLessonTag(j)}${sepPad}${n}` : `${icAula}${n}`)
           .join("\n");
         const subTxt = ($("orgSubpanelTpl").value || "")
-          .replace(/\{subpasta\}/g, escHtml(first.title))
-          .replace(/\{pasta\}/g, escHtml(first.title))
+          .replace(/\{subpasta\}/g, first.title)
+          .replace(/\{pasta\}/g, first.title)
           .replace(/\{tag_principal\}/g, `#${pref}01`)
           .replace(/\{lista_aulas\}/g, listaAulas)
+          .replace(/\{icon_modulo\}/g, sumSecIcon)
+          .replace(/\{icon_aula\}/g, sumItemIcon)
+          .replace(/\{sep\}/g, sep)
           .replace(/\{indice\}/g, "1")
+          .replace(/\{total_aulas\}/g, String(first.count || 2))
           .replace(/\{total_arquivos\}/g, String(first.count || 2));
 
         html += `
           <div class="tg-bubble">
-            <div class="media-chip">TÓPICO / MÓDULO 01 • ${escHtml(first.title)}</div>
-            <div>${renderTgHtmlPreview(subTxt, blockFormatMap["orgSubpanelTpl"])}</div>
-          </div>
-        `;
-
-        const lessonTxt = ($("orgLessonTagTpl").value || "")
-          .replace(/\{tag_aula\}/g, t1)
-          .replace(/\{tag\}/g, t1)
-          .replace(/\{tag_principal\}/g, `#${pref}01`)
-          .replace(/\{subpasta\}/g, escHtml(first.title))
-          .replace(/\{nome\}/g, escHtml((first.sampleLessons && first.sampleLessons[0]) || "Aula 01"))
-          .replace(/\{indice\}/g, "1");
-
-        html += `
-          <div class="tg-bubble">
-            <div class="media-chip">BLOCO DA AULA 01 (TAG 1x → PDFs CORRESPONDENTES ACIMA → VÍDEO)</div>
-            <div>${renderTgHtmlPreview(lessonTxt, blockFormatMap["orgLessonTagTpl"])}</div>
-            <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">
-              📄 Materiais/PDFs correspondentes à aula (sem repetir tag/sumário)<br/>
-              🎬 Vídeo da aula logo abaixo
-            </div>
+            <div class="media-chip">SUMÁRIO DAS AULAS (1x • SEM REPETIR PDFs) • ${escHtml(first.title)}</div>
+            <div>${renderTgHtmlPreview(subTxt, blockFormatMap["orgSubpanelTpl"] || "blockquote")}</div>
           </div>
         `;
       }
+
+      const aulaNome = (first.sampleLessons && first.sampleLessons[0]) || "01 - Introdução a Biologia";
+      const sendTag = $("orgSendLessonTag") && $("orgSendLessonTag").checked;
+      if (sendTag && $("orgLessonTagTpl").value.trim()) {
+        const lessonTxt = $("orgLessonTagTpl").value
+          .replace(/\{tag_aula\}/g, t1)
+          .replace(/\{tag\}/g, t1)
+          .replace(/\{tag_principal\}/g, `#${pref}01`)
+          .replace(/\{subpasta\}/g, first.title)
+          .replace(/\{icon\}/g, vidIcon)
+          .replace(/\{sep\}/g, sep)
+          .replace(/\{nome\}/g, aulaNome)
+          .replace(/\{indice\}/g, "1");
+        html += `
+          <div class="tg-bubble">
+            <div class="media-chip">TAG DA AULA 01 (OPCIONAL • 1x POR AULA)</div>
+            <div>${renderTgHtmlPreview(lessonTxt, blockFormatMap["orgLessonTagTpl"])}</div>
+          </div>
+        `;
+      }
+
+      const pdfMode = $("orgPdfCaptionMode") ? $("orgPdfCaptionMode").value : "empty";
+      const pdfCapPreview = pdfMode === "empty"
+        ? `<span style="color:var(--text-dim);font-style:italic;">Sem legenda (arquivo limpo: Material_Aula_01.pdf)</span>`
+        : (pdfMode === "template"
+            ? renderTgHtmlPreview(
+                ($("orgPdfCaptionTpl").value || "{icon} {sep} {nome}")
+                  .replace(/\{icon\}/g, pdfIcon).replace(/\{sep\}/g, sep).replace(/\{nome\}/g, "Material Aula 01"),
+                blockFormatMap["orgPdfCaptionTpl"] || "none"
+              )
+            : `<span style="color:var(--text-muted);">Legenda original limpa (sem # / sem tamanho)</span>`);
+
+      const vidMode = $("orgVideoCaptionMode") ? $("orgVideoCaptionMode").value : "template";
+      const vidCapPreview = vidMode === "empty"
+        ? `<span style="color:var(--text-dim);font-style:italic;">Vídeo sem legenda</span>`
+        : (vidMode === "template"
+            ? renderTgHtmlPreview(
+                ($("orgVideoCaptionTpl").value || "{icon} {sep} {nome}")
+                  .replace(/\{icon\}/g, vidIcon).replace(/\{sep\}/g, sep).replace(/\{nome\}/g, aulaNome)
+                  .replace(/\{tag\}/g, t1).replace(/\{frente\}/g, "Frente 1"),
+                blockFormatMap["orgVideoCaptionTpl"] || "blockquote"
+              )
+            : `<span style="color:var(--text-muted);">Legenda original limpa (sem # / sem duração/tamanho)</span>`);
+
+      html += `
+        <div class="tg-bubble">
+          <div class="media-chip">📄 PDF CORRESPONDENTE (ACIMA DA AULA)</div>
+          <div>${pdfCapPreview}</div>
+        </div>
+        <div class="tg-bubble">
+          <div class="media-chip">🎬 VÍDEO DA AULA (LOGO APÓS O PDF)</div>
+          <div>${vidCapPreview}</div>
+        </div>
+      `;
 
       if ($("orgUseEndCover").checked) {
         const endChip = $("orgEndCoverType").value === "none"
@@ -3339,11 +3753,36 @@
           ordered_module_keys: orgModules.map((m) => m.key),
           subpanel: {
             template: $("orgSubpanelTpl").value,
-            block_format: blockFormatMap["orgSubpanelTpl"] || "none",
+            block_format: blockFormatMap["orgSubpanelTpl"] || "blockquote",
           },
           lesson_tag: {
             template: $("orgLessonTagTpl").value,
             block_format: blockFormatMap["orgLessonTagTpl"] || "none",
+          },
+          org_style: {
+            strip_hashtags: $("orgStripHashtags").checked,
+            strip_meta: $("orgStripMeta").checked,
+            send_summary: $("orgSendSummary").checked,
+            summary_include_tags: $("orgSummaryIncludeTags").checked,
+            summary_group_by_front: $("orgSummaryGroupFronts").checked,
+            send_lesson_tag: $("orgSendLessonTag").checked,
+            lesson_tag_style: $("orgLessonTagStyle").value,
+            lesson_tag_prefix: $("orgLessonTagPrefix").value.trim(),
+            video_icon: $("orgVideoIcon").value,
+            pdf_icon: $("orgPdfIcon").value,
+            summary_item_icon: $("orgSummaryItemIcon").value,
+            summary_section_icon: $("orgSummarySectionIcon").value,
+            separator: $("orgSeparator").value,
+            video_caption_mode: $("orgVideoCaptionMode").value,
+            video_caption_template: $("orgVideoCaptionTpl").value,
+            video_caption_block_format: blockFormatMap["orgVideoCaptionTpl"] || "blockquote",
+            pdf_caption_mode: $("orgPdfCaptionMode").value,
+            pdf_caption_template: $("orgPdfCaptionTpl").value,
+            pdf_caption_block_format: blockFormatMap["orgPdfCaptionTpl"] || "none",
+            tip_enabled: $("orgTipEnabled").checked,
+            tip_title: $("orgTipTitle").value.trim(),
+            tip_text: $("orgTipText").value,
+            tip_block_format: blockFormatMap["orgTipText"] || "blockquote",
           },
           end_cover: {
             enabled: $("orgUseEndCover").checked,
@@ -3357,6 +3796,10 @@
             enabled: $("orgUseVideoCover").checked,
             path: $("orgVideoCoverPath").value.trim(),
           },
+          pdf_cover: {
+            enabled: $("orgUsePdfCover").checked,
+            path: $("orgPdfCoverPath").value.trim(),
+          },
           speed: {
             preset: $("orgSpeedPreset").value,
             batch_size: Number($("orgBatchSize").value || 25),
@@ -3367,6 +3810,10 @@
         };
         if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
           notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+          return;
+        }
+        if ($("orgUsePdfCover").checked && !$("orgPdfCoverPath").value.trim()) {
+          notify("Escolha uma imagem ou informe o caminho local da capa quadrada dos PDFs.", "error");
           return;
         }
         $("btnStartOrganize").disabled = true;
@@ -4216,6 +4663,11 @@
     }
 
     initTelegramEditors();
+    // Define blockquote como padrão visual limpo nos campos de vídeo, sumário e dica (editável pelo usuário)
+    setBlockFormatValue("orgVideoCaptionTpl", "blockquote");
+    setBlockFormatValue("orgSubpanelTpl", "blockquote");
+    setBlockFormatValue("orgTipText", "blockquote");
+    syncOrgStyleVisibility();
     renderOrderList();
     renderOrgPreview();
     updateEcoUI();

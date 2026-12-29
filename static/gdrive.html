@@ -109,7 +109,7 @@
         <div class="gate-controls-bar">
           <button id="gateVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão instalada e tutorial de atualização">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
           <button id="gateEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco">
             <span class="eco-dot"></span>
@@ -217,7 +217,7 @@
 
           <button id="topVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão do script e tutorial para atualizar">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
 
           <button id="topEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco manualmente">
@@ -792,6 +792,45 @@
             </div>
 
             <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>🧹 Remover #hashtags e excesso de info (tamanho, duração, resolução)</strong>
+                  <span>Limpa #tags, MB/GB, 01:32:36, 1080p e ícones de metadados das legendas originais</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgCleanAll" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>📄 Enviar PDFs sem legenda (só o arquivo limpo)</strong>
+                  <span>Desmarque para aplicar ícone/modelo nos PDFs também</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgPdfEmptyCaption" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div class="icon-grid-5" style="margin-top:8px;">
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdVideoIcon">Ícone Vídeo</label>
+                  <input type="text" id="orgGdVideoIcon" value="▶️" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdPdfIcon">Ícone PDF</label>
+                  <input type="text" id="orgGdPdfIcon" value="📄" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdSeparator">Separador</label>
+                  <input type="text" id="orgGdSeparator" value="•" />
+                </div>
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
               <label class="switch-row">
                 <div class="switch-meta">
                   <strong>📚 Reorganizar Materiais Complementares (PDFs) antes de cada aula</strong>
@@ -840,6 +879,46 @@
                 <div class="thumb-hd-note" style="margin-top:0;">
                   <span>⚡</span>
                   <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por <code>file_id</code> aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📄 Capa Quadrada para PDFs (1:1 • 320×320 Máxima Qualidade)</strong>
+                  <span>Recorta em quadrado 1:1 (JPEG Q98 4:4:4) e aplica em todos os PDFs via streaming rápido em RAM</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUsePdfCover" onchange="toggleOrgPdfCover()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgPdfCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgPdfCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" onchange="uploadOrgPdfCover(this)" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgPdfCover" onclick="$('orgPdfCoverFile').click()">📄 Escolher Imagem (1:1)</button>
+                  <button class="btn btn-sm" type="button" onclick="clearOrgPdfCover()">Limpar</button>
+                  <span id="orgPdfCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgPdfCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgPdfCoverImg" class="org-vcover-preview-img square" alt="Prévia da capa quadrada do PDF" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgPdfCoverName">Capa quadrada 1:1</strong>
+                    <span id="orgPdfCoverMeta">320×320 px • JPEG Q98 4:4:4</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgPdfCoverPath">Ou informe o caminho local da imagem (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgPdfCoverPath" placeholder="/caminho/para/capa_pdf.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>📐</span>
+                  <span><strong>Corte 1:1 automático (320×320 • 4:4:4):</strong> como o Telegram só aceita troca de capa sem download em <em>vídeos</em>, para PDFs o script faz streaming rápido em <strong>RAM</strong> (~1s por PDF) mantendo zero download nos vídeos.</span>
                 </div>
               </div>
             </div>
@@ -942,12 +1021,12 @@
         <div class="update-version-grid">
           <div class="update-stat-box">
             <div class="update-stat-label">Versão Local Instalada</div>
-            <div class="update-stat-val" id="updCurrentVer">v2.5.0</div>
+            <div class="update-stat-val" id="updCurrentVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updCurrentDate">—</div>
           </div>
           <div class="update-stat-box">
             <div class="update-stat-label">Última Versão Disponível</div>
-            <div class="update-stat-val accent" id="updLatestVer">v2.5.0</div>
+            <div class="update-stat-val accent" id="updLatestVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updStatusText">Clique em Verificar Agora</div>
           </div>
         </div>
@@ -2360,11 +2439,57 @@
       }
     }
 
+    function toggleOrgPdfCover() {
+      $("orgPdfCoverBox").classList.toggle("hidden", !$("orgUsePdfCover").checked);
+    }
+
+    function clearOrgPdfCover() {
+      $("orgPdfCoverPath").value = "";
+      $("orgPdfCoverFile").value = "";
+      $("orgPdfCoverUploadMsg").textContent = "";
+      $("orgPdfCoverPreview").classList.add("hidden");
+    }
+
+    async function uploadOrgPdfCover(inputEl) {
+      const f = inputEl.files && inputEl.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgPdfCover");
+      const msg = $("orgPdfCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Recortando em quadrado 1:1 (320×320 Q98)...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover?square=1", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa de PDF");
+        $("orgPdfCoverPath").value = data.path;
+        $("orgPdfCoverImg").src = URL.createObjectURL(f);
+        $("orgPdfCoverName").textContent = data.name || f.name;
+        $("orgPdfCoverMeta").textContent = `${data.width}×${data.height} px (1:1) • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgPdfCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa quadrada 1:1 pronta ✓";
+        notify("Capa quadrada 1:1 para PDFs preparada em máxima qualidade!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function iniciarOrganizarPersonalizado() {
       const cid = $("orgSourceSelect").value;
       if (!cid) return notify("Selecione uma origem no Telegram.", "error");
       if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
         return notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+      }
+      if ($("orgUsePdfCover").checked && !$("orgPdfCoverPath").value.trim()) {
+        return notify("Escolha uma imagem ou informe o caminho local da capa quadrada dos PDFs.", "error");
       }
       const tid = $("orgTopicSelect").value;
       try {
@@ -2388,6 +2513,24 @@
             video_cover: {
               enabled: $("orgUseVideoCover").checked,
               path: $("orgVideoCoverPath").value.trim(),
+            },
+            pdf_cover: {
+              enabled: $("orgUsePdfCover").checked,
+              path: $("orgPdfCoverPath").value.trim(),
+            },
+            org_style: {
+              strip_hashtags: $("orgCleanAll").checked,
+              strip_meta: $("orgCleanAll").checked,
+              send_lesson_tag: false,
+              video_icon: $("orgGdVideoIcon").value,
+              pdf_icon: $("orgGdPdfIcon").value,
+              separator: $("orgGdSeparator").value,
+              video_caption_mode: $("orgCustomTemplate").value.trim() ? "keep_clean" : "template",
+              video_caption_template: "{icon} {sep} {nome}",
+              video_caption_block_format: $("orgBlockFormat").value || "blockquote",
+              pdf_caption_mode: $("orgPdfEmptyCaption").checked ? "empty" : "template",
+              pdf_caption_template: "{icon} {sep} {nome}",
+              pdf_caption_block_format: $("orgBlockFormat").value || "none",
             },
           }),
         });

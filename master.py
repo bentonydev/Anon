@@ -58,14 +58,14 @@ except ImportError:
 
 # ======================== CONFIGURAÇÃO GLOBAL ========================
 
-APP_VERSION = "2.8.0"
-APP_RELEASE_DATE = "2026-12-27"
+APP_VERSION = "3.0.0"
+APP_RELEASE_DATE = "2026-12-28"
 APP_DEFAULT_UPDATE_URL = "https://github.com/bentonydev/Anon"
 APP_CHANGELOG = [
-    "Associação inteligente de Materiais Complementares (PDFs) ANTES de cada respectiva aula (por título, frente, aula e semanas) no Upload Local e no Organizar.",
-    "Correção do progresso em tempo real (barra e MB/s) + lock de sessão SQLite + alerta de tgcrypto.",
-    "Upload Local: modo 'Matérias Completas' unindo 1° e 2° Semestre no mesmo tópico e separando Frente 1, 2 e 3.",
-    "Organizar: opção de modificar a capa dos vídeos em Full HD sem baixar o vídeo.",
+    "v3.0.0 — Organizar: Capa Quadrada (1:1, 320×320 Q98 4:4:4) para PDFs via streaming rápido em RAM + Troca de Capa Full HD em vídeos sem download (Kurigram video_cover).",
+    "Organizar: controle completo e opcional para remover #hashtags e excesso de info (tamanho, duração, resolução), com paleta de emojis, ícones, separadores, Dica, Sumário só das aulas e legendas em blockquote.",
+    "Upload Local + Organizar: modo 'Matérias Completas' (1° + 2° Semestre no mesmo tópico, Frentes 1/2/3 separadas) e associação inteligente de PDFs ANTES de cada aula.",
+    "Capa Full HD 1920px 4:4:4 no Upload Local e Google Drive, progresso em tempo real corrigido e aviso automático de atualização.",
 ]
 
 THUMB_MAX_DIM = 320
@@ -1189,6 +1189,33 @@ def preparar_imagem_thumb(origem: Path, destino: Path) -> Optional[Path]:
         return None
 
 
+def preparar_imagem_capa_pdf_quadrada(origem: Path, destino: Path) -> Optional[Path]:
+    """
+    Prepara capa quadrada (1:1, 320x320) em máxima qualidade para PDFs no Telegram:
+    recorte central quadrado sem distorção + LANCZOS + nitidez 1.12 + JPEG 4:4:4 Q98 (<= 195 KB).
+    """
+    try:
+        with Image.open(origem) as im:
+            work = _converter_rgb_limpo(im)
+            w, h = work.size
+            lado = min(w, h)
+            if w != h and lado > 0:
+                left = (w - lado) // 2
+                top = (h - lado) // 2
+                work = work.crop((left, top, left + lado, top + lado))
+            if work.width != THUMB_MAX_DIM or work.height != THUMB_MAX_DIM:
+                work = work.resize((THUMB_MAX_DIM, THUMB_MAX_DIM), _pil_lanczos())
+            return _salvar_jpeg_max_qualidade(
+                work,
+                destino,
+                max_dim=THUMB_MAX_DIM,
+                max_bytes=THUMB_MAX_BYTES,
+                nitidez=1.12,
+            )
+    except Exception:
+        return None
+
+
 def extrair_frame_video_hd(
     video_path: Path,
     segundo: int,
@@ -2223,6 +2250,9 @@ def _gerar_tag_por_indice(
     idx: int, style: str, prefix: str, mod_idx: int = 1, aula_idx: int = 1
 ) -> str:
     pref = (prefix or "AA").strip().upper()
+    if style == "prefixo_num2":
+        clean = re.sub(r"[^A-Z0-9_]", "", pref) or "F"
+        return f"#{clean}{idx + 1:02d}"
     if style == "prefixo_num":
         clean = re.sub(r"[^A-Z0-9_]", "", pref) or "A"
         return f"#{clean}{idx + 1:03d}"
@@ -3158,7 +3188,11 @@ async def _enviar_com_client_especifico(
             if usar_thumb and has_thumb:
                 vid_kwargs["thumb"] = str(thumb_path)
             if usar_cover and has_cover:
-                vid_kwargs["cover"] = str(cover_path)
+                send_vid_params = inspect.signature(client.send_video).parameters
+                if "video_cover" in send_vid_params:
+                    vid_kwargs["video_cover"] = str(cover_path)
+                elif "cover" in send_vid_params:
+                    vid_kwargs["cover"] = str(cover_path)
             vid_kwargs = _filtrar_kwargs_assinatura(client.send_video, vid_kwargs)
 
             if usar_stream:
@@ -4187,7 +4221,12 @@ def _limpar_nome_topico(nome: str) -> str:
     return txt or "Tópico"
 
 
-def _limpar_legenda_midia(legenda: str, eh_video: bool = False) -> str:
+def _limpar_legenda_midia(
+    legenda: str,
+    eh_video: bool = False,
+    strip_hashtags: bool = True,
+    strip_meta: bool = True,
+) -> str:
     if not legenda:
         return ""
 
@@ -4196,20 +4235,43 @@ def _limpar_legenda_midia(legenda: str, eh_video: bool = False) -> str:
         ln = linha.strip()
         if not ln:
             continue
-        if re.fullmatch(r"#[A-Za-z0-9_]+", ln):
+        if strip_hashtags and re.fullmatch(r"[\s•\-–—|]*#[A-Za-z0-9_]+[\s•\-–—|]*", ln):
             continue
-        if ln.startswith(("📂", "📁")) or " / " in ln:
-            continue
-        if ln.startswith("💾"):
-            continue
-        if eh_video and (ln.startswith(("⏱", "📐")) or ("⏱" in ln and "📐" in ln)):
-            continue
+        if strip_meta:
+            if ln.startswith(("📂", "📁", "💾", "📦", "📏", "⏳", "⏱", "📐", "🎞")) or " / " in ln:
+                continue
+            if re.fullmatch(
+                r"(?:tamanho|size|dura[cç][aã]o|duration|resolu[cç][aã]o|qualidade)\s*:?.*",
+                ln,
+                flags=re.IGNORECASE,
+            ):
+                continue
+            if re.fullmatch(
+                r"[\d.,]+\s*(?:kb|mb|gb|tb|bytes|p|fps|kbps|mbps)(?:\s*[•|\-–—/]\s*[\d:.,]+\s*(?:kb|mb|gb|p|min|seg|h)?)*",
+                ln,
+                flags=re.IGNORECASE,
+            ):
+                continue
+            if re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", ln):
+                continue
+
+        if strip_hashtags:
+            ln = re.sub(r"(?:^|\s)#[A-Za-z0-9_]+(?=\s|$|[•\-–—:,;])", " ", ln)
+
+        if strip_meta:
+            ln = re.sub(
+                r"(?:[•|\-–—]\s*)?(?:💾|📦|📏|⏱|⏳|📐)?\s*(?:tamanho|dura[cç][aã]o|resolu[cç][aã]o)?\s*:?\s*"
+                r"(?:\d+(?:[.,]\d+)?\s*(?:kb|mb|gb|tb)|\d{1,2}:\d{2}(?::\d{2})?|\b(?:2160|1440|1080|720|480|360)p\b)",
+                " ",
+                ln,
+                flags=re.IGNORECASE,
+            )
 
         for termo in ELEMENTOS_REMOVER_LEGENDA:
             ln = re.sub(re.escape(termo), "", ln, flags=re.IGNORECASE)
 
         ln = ln.replace("_", " ")
-        ln = re.sub(r"\s{2,}", " ", ln).strip(" -—–•")
+        ln = re.sub(r"\s{2,}", " ", ln).strip(" -—–•|:")
         if ln:
             linhas_limpas.append(ln)
 
@@ -4230,6 +4292,121 @@ def _preparar_capa_video_org(video_cover_cfg: dict) -> Optional[Path]:
     if not capa_ok:
         raise ValueError("Não foi possível processar a imagem de capa em alta qualidade. Use JPG, PNG ou WEBP válido.")
     return capa_ok
+
+
+def _preparar_capa_pdf_org(pdf_cover_cfg: dict) -> Optional[Path]:
+    if not isinstance(pdf_cover_cfg, dict) or not pdf_cover_cfg.get("enabled"):
+        return None
+    raw_path = str(pdf_cover_cfg.get("path") or "").strip().strip('"')
+    if not raw_path:
+        return None
+    origem = Path(raw_path).expanduser()
+    if not origem.is_file():
+        raise FileNotFoundError(f"Imagem de capa quadrada para PDFs não encontrada: {origem}")
+    dest_sq = TEMP_DIR / "org_pdf_cover_square.jpg"
+    capa_ok = preparar_imagem_capa_pdf_quadrada(origem, dest_sq)
+    if not capa_ok:
+        raise ValueError("Não foi possível processar a capa quadrada de PDF. Use JPG, PNG ou WEBP válido.")
+    return capa_ok
+
+
+async def _org_enviar_pdf_com_capa_quadrada(
+    user_client: Client,
+    dest_id: int,
+    orig_msg,
+    legenda_curta: str,
+    reply_to: Optional[int],
+    cancel_event: asyncio.Event,
+    rotulo: str,
+    rate_limiter: Optional[OrganizeRateLimiter],
+    pdf_cover_state: dict,
+):
+    """
+    Aplica capa quadrada (320x320, Q98 4:4:4) em PDFs no Organizar.
+    Como o protocolo MTProto do Telegram não permite alterar 'thumb' de documentos
+    via file_id (InputMediaDocument não possui campo thumb), faz streaming rápido
+    direto na RAM (BytesIO, sem tocar no disco para PDFs <= 50 MB) e envia com thumb.
+    """
+    cover_sq: Optional[Path] = pdf_cover_state.get("path")
+    if not _imagem_valida(cover_sq):
+        return None
+
+    doc_obj = getattr(orig_msg, "document", None)
+    if doc_obj is None:
+        return None
+
+    file_name = str(getattr(doc_obj, "file_name", None) or f"documento_{getattr(orig_msg, 'id', 0)}.pdf")
+    file_size = int(getattr(doc_obj, "file_size", 0) or 0)
+    usar_ram = file_size <= (50 * 1024 * 1024)
+    tmp_disk_path: Optional[Path] = None
+    mem_stream = None
+
+    try:
+        if usar_ram:
+            mem_stream = await _executar_com_floodwait(
+                lambda: user_client.download_media(orig_msg, in_memory=True),
+                cancel_event,
+                f"buffer RAM {file_name}",
+                rate_limiter=rate_limiter,
+            )
+            if mem_stream is None:
+                return None
+            if hasattr(mem_stream, "seek"):
+                mem_stream.seek(0)
+            mem_stream.name = file_name
+            doc_input = mem_stream
+        else:
+            tmp_disk_path = TEMP_DIR / f"org_pdf_{secrets.token_hex(4)}_{Path(file_name).name}"
+            dl = await _executar_com_floodwait(
+                lambda p=str(tmp_disk_path): user_client.download_media(orig_msg, file_name=p),
+                cancel_event,
+                f"cache temp {file_name}",
+                rate_limiter=rate_limiter,
+            )
+            if not dl or not Path(dl).is_file():
+                return None
+            tmp_disk_path = Path(dl)
+            doc_input = str(tmp_disk_path)
+
+        tkw_d = _thread_kwargs(user_client.send_document, reply_to)
+        doc_kw = _filtrar_kwargs_assinatura(
+            user_client.send_document,
+            {
+                "chat_id": dest_id,
+                "document": doc_input,
+                "thumb": str(cover_sq),
+                "file_name": file_name,
+                "caption": legenda_curta if legenda_curta else "",
+                "parse_mode": enums.ParseMode.HTML if legenda_curta else None,
+                "force_document": True,
+                **tkw_d,
+            },
+        )
+        return await _executar_com_floodwait(
+            lambda kw=doc_kw: user_client.send_document(**kw),
+            cancel_event,
+            f"{rotulo} (capa quadrada PDF)",
+            rate_limiter=rate_limiter,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as e_pdf_cov:
+        state.log(
+            f"Aviso ao aplicar capa quadrada no PDF '{file_name}': {e_pdf_cov}. Usando cópia padrão...",
+            "warn",
+        )
+        return None
+    finally:
+        if mem_stream is not None and hasattr(mem_stream, "close"):
+            try:
+                mem_stream.close()
+            except Exception:
+                pass
+        if tmp_disk_path and tmp_disk_path.is_file():
+            try:
+                tmp_disk_path.unlink()
+            except Exception:
+                pass
 
 
 def _extrair_cover_file_id_msg(sent_msg) -> Optional[str]:
@@ -4362,10 +4539,12 @@ async def _org_enviar_midia_limpa(
     reply_to: Optional[int] = None,
     rate_limiter: Optional[OrganizeRateLimiter] = None,
     video_cover_state: Optional[dict] = None,
+    pdf_cover_state: Optional[dict] = None,
 ):
     """
     Envio resiliente para vídeos e PDFs no Organizar:
-    0) Se troca de capa HD estiver ativa e item for vídeo: send_video por file_id + cover (ZERO download!)
+    0a) Se troca de capa HD estiver ativa e item for vídeo: send_video por file_id + video_cover/cover (ZERO download!)
+    0b) Se capa quadrada de PDF estiver ativa e item for PDF: streaming em RAM (BytesIO) + thumb 320x320 Q98 4:4:4
     1) copy_message com legenda limpa HTML
     2) Reenvio direto por file_id (send_video / send_animation / send_video_note / send_document)
     3) copy_message sem sobrescrever legenda
@@ -4376,7 +4555,7 @@ async def _org_enviar_midia_limpa(
     file_id = minfo.get("file_id")
     kind = (minfo.get("kind") or "").lower()
 
-    # Camada 0: Troca instantânea de capa em Full HD SEM baixar o vídeo
+    # Camada 0a: Troca instantânea de capa em Full HD SEM baixar o vídeo
     if (
         video_cover_state
         and video_cover_state.get("path")
@@ -4397,6 +4576,27 @@ async def _org_enviar_midia_limpa(
         )
         if sent_com_capa is not None:
             return sent_com_capa
+
+    # Camada 0b: Capa quadrada (1:1, 320x320 Q98 4:4:4) em PDFs via streaming rápido em RAM
+    if (
+        pdf_cover_state
+        and pdf_cover_state.get("path")
+        and not bool(minfo.get("is_video"))
+        and (bool(minfo.get("is_pdf")) or kind == "document")
+    ):
+        sent_pdf_capa = await _org_enviar_pdf_com_capa_quadrada(
+            user_client,
+            dest_id,
+            orig_msg,
+            legenda_curta,
+            reply_to,
+            cancel_event,
+            rotulo,
+            rate_limiter,
+            pdf_cover_state,
+        )
+        if sent_pdf_capa is not None:
+            return sent_pdf_capa
 
     # Camada 1: copy_message com legenda limpa
     try:
@@ -4912,6 +5112,33 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
         )
         cover_cfg = params.get("cover") or {}
         end_cfg = params.get("end_cover") or {}
+        org_style = params.get("org_style") if isinstance(params.get("org_style"), dict) else {}
+        strip_hashtags = bool(org_style.get("strip_hashtags", True))
+        strip_meta = bool(org_style.get("strip_meta", True))
+        send_summary = bool(org_style.get("send_summary", True))
+        summary_include_tags = bool(org_style.get("summary_include_tags", True))
+        summary_group_by_front = bool(org_style.get("summary_group_by_front", True))
+        send_lesson_tag = bool(org_style.get("send_lesson_tag", True))
+
+        vid_icon = str(org_style.get("video_icon") if "video_icon" in org_style else "▶️")
+        pdf_icon = str(org_style.get("pdf_icon") if "pdf_icon" in org_style else "📄")
+        sum_item_icon = str(org_style.get("summary_item_icon") if "summary_item_icon" in org_style else "☣️")
+        sum_sec_icon = str(org_style.get("summary_section_icon") if "summary_section_icon" in org_style else "‼️")
+        sep_char = str(org_style.get("separator") if "separator" in org_style else "•")
+
+        vid_cap_mode = str(org_style.get("video_caption_mode") or "keep_clean").strip().lower()
+        vid_cap_tpl = str(org_style.get("video_caption_template") or "").strip()
+        vid_cap_bfmt = str(org_style.get("video_caption_block_format") or "none").strip()
+
+        pdf_cap_mode = str(org_style.get("pdf_caption_mode") or "keep_clean").strip().lower()
+        pdf_cap_tpl = str(org_style.get("pdf_caption_template") or "").strip()
+        pdf_cap_bfmt = str(org_style.get("pdf_caption_block_format") or "none").strip()
+
+        tip_enabled = bool(org_style.get("tip_enabled", False))
+        tip_title = str(org_style.get("tip_title") or "▸ Dica:").strip()
+        tip_text = str(org_style.get("tip_text") or "").strip()
+        tip_bfmt = str(org_style.get("tip_block_format") or "blockquote").strip()
+
         video_cover_cfg = params.get("video_cover") or {}
         video_cover_state: Optional[dict] = None
         if isinstance(video_cover_cfg, dict) and video_cover_cfg.get("enabled"):
@@ -4927,12 +5154,23 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                     f"Troca de capa HD ativa nos vídeos (sem download): {capa_hd_path.name} ({tam_kb} KB, 4:4:4 Full HD).",
                     "ok",
                 )
-        tag_style = state.cfg.get("tag_style", "letras000")
-        tag_prefix = state.cfg.get("tag_prefix", "AA")
+        pdf_cover_cfg = params.get("pdf_cover") or {}
+        pdf_cover_state: Optional[dict] = None
+        if isinstance(pdf_cover_cfg, dict) and pdf_cover_cfg.get("enabled"):
+            capa_pdf_path = await asyncio.to_thread(_preparar_capa_pdf_org, pdf_cover_cfg)
+            if capa_pdf_path:
+                pdf_cover_state = {"path": capa_pdf_path}
+                tam_pdf_kb = round(capa_pdf_path.stat().st_size / 1024.0, 1)
+                state.log(
+                    f"Capa quadrada 1:1 (320×320) ativa nos PDFs (streaming em RAM): {capa_pdf_path.name} ({tam_pdf_kb} KB, Q98 4:4:4).",
+                    "ok",
+                )
+        tag_style = str(org_style.get("lesson_tag_style") or state.cfg.get("tag_style", "letras000"))
+        tag_prefix = str(org_style.get("lesson_tag_prefix") or state.cfg.get("tag_prefix", "AA")).strip() or "AA"
         subpanel_cfg = params.get("subpanel") or {}
         lesson_cfg = params.get("lesson_tag") or {}
-        subpanel_tpl = (subpanel_cfg.get("template") or "").strip()
-        lesson_tpl = (lesson_cfg.get("template") or "").strip()
+        subpanel_tpl = (subpanel_cfg.get("template") or "").strip() if send_summary else ""
+        lesson_tpl = (lesson_cfg.get("template") or "").strip() if send_lesson_tag else ""
 
         if not eh_forum_dest:
             linhas_principais = "\n".join(
@@ -5014,15 +5252,36 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                 )
                 if eh_aula_principal:
                     aula_seq_mod += 1
-                    tag_item = it.get("tag") or _gerar_tag_por_indice(
-                        global_tag_idx, tag_style, tag_prefix, idx_m, aula_seq_mod
+                    tag_item = (
+                        _gerar_tag_por_indice(
+                            global_tag_idx, tag_style, tag_prefix, idx_m, aula_seq_mod
+                        )
+                        if (org_style.get("lesson_tag_prefix") or org_style.get("lesson_tag_style"))
+                        else (
+                            it.get("tag")
+                            or _gerar_tag_por_indice(
+                                global_tag_idx, tag_style, tag_prefix, idx_m, aula_seq_mod
+                            )
+                        )
                     )
                     global_tag_idx += 1
-                    nome_aula_limpo = Path(it.get("file_name") or it["name"]).stem if it.get("file_name") else it["name"]
-                    aulas_sumario.append((tag_item, nome_aula_limpo))
+                    nome_aula_bruto = Path(it.get("file_name") or it["name"]).stem if it.get("file_name") else it["name"]
+                    nome_aula_limpo = _limpar_legenda_midia(
+                        nome_aula_bruto,
+                        eh_video=bool(it.get("is_video")),
+                        strip_hashtags=strip_hashtags,
+                        strip_meta=strip_meta,
+                    ) or nome_aula_bruto
+                    _, frente_aula = _detectar_frente_arquivo(
+                        Path(it.get("file_name") or it["name"]),
+                        mod["title"],
+                        em_materiais=False,
+                    )
+                    aulas_sumario.append((tag_item, nome_aula_limpo, frente_aula))
                     mapa_aula_por_vid_id[int(it["msg_id"])] = {
                         "tag": tag_item,
                         "nome": nome_aula_limpo,
+                        "frente": frente_aula,
                         "indice": aula_seq_mod,
                     }
                 else:
@@ -5073,11 +5332,62 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                 )
                 await limiter.passo()
 
+            if tip_enabled and tip_text:
+                tip_body = _render_template_html(
+                    tip_text,
+                    {
+                        "subpasta": _html.escape(nome_topico_limpo),
+                        "pasta": _html.escape(nome_topico_limpo),
+                        "tag_principal": tag_principal,
+                        "prefixo": f"#{tag_prefix}",
+                        "sep": _html.escape(sep_char),
+                    },
+                    tip_bfmt,
+                )
+                tip_html = (
+                    f"{_html.escape(tip_title)}\n{tip_body}"
+                    if tip_title
+                    else tip_body
+                )
+                w_tip = proximo_worker()
+                tkw_tip = _filtrar_kwargs_assinatura(
+                    w_tip["client"].send_message,
+                    _thread_kwargs(w_tip["client"].send_message, reply_topico),
+                )
+                await _executar_com_floodwait(
+                    lambda cl=w_tip["client"], did=w_tip["dest_id"], p=tip_html, kw=tkw_tip: cl.send_message(
+                        did, p, parse_mode=enums.ParseMode.HTML, **kw
+                    ),
+                    cancel_event,
+                    f"dica {nome_topico_limpo}",
+                    rate_limiter=limiter,
+                )
+                await limiter.passo()
+
             if subpanel_tpl:
                 # Sumário enviado UMA ÚNICA VEZ por módulo/tópico contendo SOMENTE as aulas (sem repetir PDFs)
-                linhas_aulas_sum = [
-                    f"{tg} — {_html.escape(nm)}" for tg, nm in aulas_sumario
-                ]
+                linhas_aulas_sum: List[str] = []
+                frentes_distintas = {fr for _, _, fr in aulas_sumario if fr}
+                agrupar_frentes_sum = summary_group_by_front and len(frentes_distintas) >= 2
+                frente_atual_sum = None
+                ic_aula = f"{sum_item_icon} " if sum_item_icon else ""
+                ic_sec = f"{sum_sec_icon} " if sum_sec_icon else ""
+                sep_esc = _html.escape(sep_char)
+                sep_pad = f" {sep_esc} " if sep_esc else " "
+
+                for tg, nm, fr in aulas_sumario:
+                    if agrupar_frentes_sum and fr and fr != frente_atual_sum:
+                        if linhas_aulas_sum:
+                            linhas_aulas_sum.append("")
+                        linhas_aulas_sum.append(
+                            f"{ic_sec}= {_html.escape(nome_topico_limpo)} › {_html.escape(fr)}"
+                        )
+                        frente_atual_sum = fr
+                    if summary_include_tags and tg:
+                        linhas_aulas_sum.append(f"{ic_aula}{tg}{sep_pad}{_html.escape(nm)}")
+                    else:
+                        linhas_aulas_sum.append(f"{ic_aula}{_html.escape(nm)}")
+
                 blocos_sum: List[str] = []
                 if "{lista_aulas}" in subpanel_tpl and linhas_aulas_sum:
                     bloco_cur: List[str] = []
@@ -5107,7 +5417,11 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                         .replace("{pasta}", f"{_html.escape(nome_topico_limpo)}{suf_p}")
                         .replace("{tag_principal}", tag_principal)
                         .replace("{lista_aulas}", lista_txt)
+                        .replace("{icon_modulo}", sum_sec_icon)
+                        .replace("{icon_aula}", sum_item_icon)
+                        .replace("{sep}", sep_esc)
                         .replace("{indice}", str(idx_m))
+                        .replace("{total_aulas}", str(len(aulas_sumario)))
                         .replace("{total_arquivos}", str(len(aulas_sumario) or len(itens_novos)))
                     )
                     sum_html = _render_template_html(
@@ -5209,11 +5523,16 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                             .replace("{tag}", tag_bloco_info["tag"])
                             .replace("{tag_principal}", tag_principal)
                             .replace("{subpasta}", _html.escape(nome_topico_limpo))
+                            .replace("{frente}", _html.escape(tag_bloco_info.get("frente") or ""))
+                            .replace("{icon}", vid_icon)
+                            .replace("{sep}", _html.escape(sep_char))
                             .replace("{nome}", _html.escape(tag_bloco_info["nome"]))
                             .replace("{indice}", str(tag_bloco_info["indice"]))
                         )
-                        tag_html = _aplicar_bloco_html(
-                            tag_raw, lesson_cfg.get("block_format", "none")
+                        tag_html = _render_template_html(
+                            tag_raw,
+                            {},
+                            lesson_cfg.get("block_format", "none"),
                         )
                         tkw_t = _filtrar_kwargs_assinatura(
                             w_tag["client"].send_message,
@@ -5275,8 +5594,25 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                         or getattr(orig_msg, "text", None)
                         or ""
                     )
-                    legenda_limpa = _limpar_legenda_midia(legenda_orig, eh_video=eh_vid)
-                    nome_item_limpo = Path(it.get("file_name") or it["name"]).stem if it.get("file_name") else it["name"]
+                    legenda_limpa = _limpar_legenda_midia(
+                        legenda_orig,
+                        eh_video=eh_vid,
+                        strip_hashtags=strip_hashtags,
+                        strip_meta=strip_meta,
+                    )
+                    nome_item_bruto = Path(it.get("file_name") or it["name"]).stem if it.get("file_name") else it["name"]
+                    nome_item_limpo = _limpar_legenda_midia(
+                        nome_item_bruto,
+                        eh_video=eh_vid,
+                        strip_hashtags=strip_hashtags,
+                        strip_meta=strip_meta,
+                    ) or nome_item_bruto
+                    _, frente_item = _detectar_frente_arquivo(
+                        Path(it.get("file_name") or it["name"]),
+                        mod["title"],
+                        em_materiais=not eh_vid,
+                    )
+                    icon_atual = vid_icon if eh_vid else pdf_icon
 
                     vars_org = {
                         "nome": nome_item_limpo,
@@ -5284,36 +5620,67 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                         "pasta": nome_topico_limpo,
                         "subpasta": nome_topico_limpo,
                         "topico": nome_topico_limpo,
+                        "frente": frente_item,
+                        "legenda": legenda_limpa,
                         "tag": tag_aula,
+                        "tag_aula": tag_aula,
                         "tag_principal": tag_principal,
                         "indice": start_i + offset,
-                        "icon": "🎬" if eh_vid else "📄",
+                        "icon": icon_atual,
+                        "sep": sep_char,
                     }
 
                     msg_separada_html = ""
-                    if (
-                        edited_txt
-                        or custom_template
-                        or custom_footer
-                        or include_filename
-                        or item_mode != "caption"
-                        or custom_block_format != "none"
-                    ):
-                        if edited_txt:
-                            base_txt = _render_placeholders_texto(edited_txt, vars_org)
-                        elif custom_template:
-                            base_txt = _render_placeholders_texto(custom_template, vars_org)
-                            if legenda_limpa and legenda_limpa.lower() not in base_txt.lower():
-                                base_txt = f"{base_txt}\n{legenda_limpa}"
-                        else:
-                            base_txt = legenda_limpa
+                    modo_midia = vid_cap_mode if eh_vid else pdf_cap_mode
+                    tpl_midia = vid_cap_tpl if eh_vid else pdf_cap_tpl
+                    bfmt_midia = vid_cap_bfmt if eh_vid else pdf_cap_bfmt
+
+                    if edited_txt:
+                        base_txt = _render_placeholders_texto(edited_txt, vars_org)
                         msg_separada_html, legenda_html = _montar_msg_e_legenda_personalizada(
                             base_txt,
                             nome_item_limpo,
                             caption_mode=item_mode,
                             include_filename=include_filename,
                             footer=custom_footer,
-                            block_format=custom_block_format,
+                            block_format=custom_block_format if custom_block_format != "none" else bfmt_midia,
+                        )
+                    elif modo_midia == "empty" and not custom_template and item_mode == "caption":
+                        legenda_html = ""
+                    elif modo_midia == "template" and tpl_midia:
+                        base_txt = _render_placeholders_texto(tpl_midia, vars_org)
+                        base_txt = re.sub(r"\s{2,}", " ", base_txt).strip()
+                        bfmt_efetivo = bfmt_midia if bfmt_midia != "none" else custom_block_format
+                        msg_separada_html, legenda_html = _montar_msg_e_legenda_personalizada(
+                            base_txt,
+                            nome_item_limpo,
+                            caption_mode=item_mode,
+                            include_filename=False,
+                            footer=custom_footer,
+                            block_format=bfmt_efetivo,
+                        )
+                    elif (
+                        custom_template
+                        or custom_footer
+                        or include_filename
+                        or item_mode != "caption"
+                        or custom_block_format != "none"
+                        or bfmt_midia != "none"
+                    ):
+                        if custom_template:
+                            base_txt = _render_placeholders_texto(custom_template, vars_org)
+                            if legenda_limpa and legenda_limpa.lower() not in base_txt.lower():
+                                base_txt = f"{base_txt}\n{legenda_limpa}"
+                        else:
+                            base_txt = legenda_limpa or nome_item_limpo
+                        bfmt_efetivo = bfmt_midia if bfmt_midia != "none" else custom_block_format
+                        msg_separada_html, legenda_html = _montar_msg_e_legenda_personalizada(
+                            base_txt,
+                            nome_item_limpo,
+                            caption_mode=item_mode,
+                            include_filename=include_filename,
+                            footer=custom_footer,
+                            block_format=bfmt_efetivo,
                         )
                     else:
                         legenda_html = _html.escape(legenda_limpa) if legenda_limpa else ""
@@ -5342,6 +5709,7 @@ async def executar_tarefa_organizar(params: dict, run_id: int):
                             reply_to=reply_topico,
                             rate_limiter=limiter,
                             video_cover_state=video_cover_state,
+                            pdf_cover_state=pdf_cover_state,
                         )
                         ids_encaminhados.add(orig_msg.id)
                         novas_enviadas += 1
@@ -7982,8 +8350,17 @@ async def handle_organize_upload_cover(request: web.Request):
                     )
                 fp.write(chunk)
 
-        dest_hd = TEMP_DIR / f"org_cover_hd_{secrets.token_hex(4)}.jpg"
-        capa_ok = await asyncio.to_thread(preparar_imagem_capa_hd, raw_tmp, dest_hd)
+        eh_quadrada = request.query.get("square", "0") in ("1", "true", "yes")
+        dest_hd = TEMP_DIR / (
+            f"org_pdf_sq_{secrets.token_hex(4)}.jpg"
+            if eh_quadrada
+            else f"org_cover_hd_{secrets.token_hex(4)}.jpg"
+        )
+        capa_ok = await asyncio.to_thread(
+            preparar_imagem_capa_pdf_quadrada if eh_quadrada else preparar_imagem_capa_hd,
+            raw_tmp,
+            dest_hd,
+        )
         raw_tmp.unlink(missing_ok=True)
         if not capa_ok:
             return web.json_response(
@@ -8145,7 +8522,7 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
         <div class="gate-controls-bar">
           <button id="gateVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão instalada e tutorial de atualização">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
           <button id="gateEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco">
             <span class="eco-dot"></span>
@@ -8253,7 +8630,7 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
 
           <button id="topVersionBadge" class="version-pill" type="button" onclick="openUpdateModal()" title="Versão do script e tutorial para atualizar">
             <span class="version-dot"></span>
-            <span class="version-label">v2.5.0</span>
+            <span class="version-label">v3.0.0</span>
           </button>
 
           <button id="topEcoToggle" class="eco-pill" type="button" title="Alternar Modo Eco manualmente">
@@ -8828,6 +9205,45 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
             </div>
 
             <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>🧹 Remover #hashtags e excesso de info (tamanho, duração, resolução)</strong>
+                  <span>Limpa #tags, MB/GB, 01:32:36, 1080p e ícones de metadados das legendas originais</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgCleanAll" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <label class="switch-row" style="margin-bottom:8px;">
+                <div class="switch-meta">
+                  <strong>📄 Enviar PDFs sem legenda (só o arquivo limpo)</strong>
+                  <span>Desmarque para aplicar ícone/modelo nos PDFs também</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgPdfEmptyCaption" checked />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div class="icon-grid-5" style="margin-top:8px;">
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdVideoIcon">Ícone Vídeo</label>
+                  <input type="text" id="orgGdVideoIcon" value="▶️" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdPdfIcon">Ícone PDF</label>
+                  <input type="text" id="orgGdPdfIcon" value="📄" />
+                </div>
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgGdSeparator">Separador</label>
+                  <input type="text" id="orgGdSeparator" value="•" />
+                </div>
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
               <label class="switch-row">
                 <div class="switch-meta">
                   <strong>📚 Reorganizar Materiais Complementares (PDFs) antes de cada aula</strong>
@@ -8876,6 +9292,46 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
                 <div class="thumb-hd-note" style="margin-top:0;">
                   <span>⚡</span>
                   <span><strong>Zero download do vídeo:</strong> reenvia cada vídeo por <code>file_id</code> aplicando a nova capa em Full HD (até 1920px, JPEG Q98 4:4:4) e reutiliza a capa enviada nos demais vídeos.</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="option-box" style="margin-top:8px;">
+              <label class="switch-row">
+                <div class="switch-meta">
+                  <strong>📄 Capa Quadrada para PDFs (1:1 • 320×320 Máxima Qualidade)</strong>
+                  <span>Recorta em quadrado 1:1 (JPEG Q98 4:4:4) e aplica em todos os PDFs via streaming rápido em RAM</span>
+                </div>
+                <span class="switch">
+                  <input type="checkbox" id="orgUsePdfCover" onchange="toggleOrgPdfCover()" />
+                  <span class="slider"></span>
+                </span>
+              </label>
+
+              <div id="orgPdfCoverBox" class="org-vcover-box hidden">
+                <div class="row" style="gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="orgPdfCoverFile" accept="image/jpeg,image/png,image/webp,image/bmp" class="hidden" onchange="uploadOrgPdfCover(this)" />
+                  <button class="btn btn-sm btn-accent" type="button" id="btnPickOrgPdfCover" onclick="$('orgPdfCoverFile').click()">📄 Escolher Imagem (1:1)</button>
+                  <button class="btn btn-sm" type="button" onclick="clearOrgPdfCover()">Limpar</button>
+                  <span id="orgPdfCoverUploadMsg" style="font-size:11.5px;color:var(--text-muted);"></span>
+                </div>
+
+                <div id="orgPdfCoverPreview" class="org-vcover-preview-card hidden">
+                  <img id="orgPdfCoverImg" class="org-vcover-preview-img square" alt="Prévia da capa quadrada do PDF" />
+                  <div class="org-vcover-meta">
+                    <strong id="orgPdfCoverName">Capa quadrada 1:1</strong>
+                    <span id="orgPdfCoverMeta">320×320 px • JPEG Q98 4:4:4</span>
+                  </div>
+                </div>
+
+                <div class="field" style="margin:0;">
+                  <label class="field-label" for="orgPdfCoverPath">Ou informe o caminho local da imagem (.jpg / .png / .webp)</label>
+                  <input type="text" id="orgPdfCoverPath" placeholder="/caminho/para/capa_pdf.jpg" />
+                </div>
+
+                <div class="thumb-hd-note" style="margin-top:0;">
+                  <span>📐</span>
+                  <span><strong>Corte 1:1 automático (320×320 • 4:4:4):</strong> como o Telegram só aceita troca de capa sem download em <em>vídeos</em>, para PDFs o script faz streaming rápido em <strong>RAM</strong> (~1s por PDF) mantendo zero download nos vídeos.</span>
                 </div>
               </div>
             </div>
@@ -8978,12 +9434,12 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
         <div class="update-version-grid">
           <div class="update-stat-box">
             <div class="update-stat-label">Versão Local Instalada</div>
-            <div class="update-stat-val" id="updCurrentVer">v2.5.0</div>
+            <div class="update-stat-val" id="updCurrentVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updCurrentDate">—</div>
           </div>
           <div class="update-stat-box">
             <div class="update-stat-label">Última Versão Disponível</div>
-            <div class="update-stat-val accent" id="updLatestVer">v2.5.0</div>
+            <div class="update-stat-val accent" id="updLatestVer">v3.0.0</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="updStatusText">Clique em Verificar Agora</div>
           </div>
         </div>
@@ -10396,11 +10852,57 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
       }
     }
 
+    function toggleOrgPdfCover() {
+      $("orgPdfCoverBox").classList.toggle("hidden", !$("orgUsePdfCover").checked);
+    }
+
+    function clearOrgPdfCover() {
+      $("orgPdfCoverPath").value = "";
+      $("orgPdfCoverFile").value = "";
+      $("orgPdfCoverUploadMsg").textContent = "";
+      $("orgPdfCoverPreview").classList.add("hidden");
+    }
+
+    async function uploadOrgPdfCover(inputEl) {
+      const f = inputEl.files && inputEl.files[0];
+      if (!f) return;
+      const btn = $("btnPickOrgPdfCover");
+      const msg = $("orgPdfCoverUploadMsg");
+      btn.disabled = true;
+      msg.textContent = "Recortando em quadrado 1:1 (320×320 Q98)...";
+      try {
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await fetch("/api/organize/upload_cover?square=1", {
+          method: "POST",
+          headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+          body: fd,
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) throw new Error(data.error || "Falha ao enviar capa de PDF");
+        $("orgPdfCoverPath").value = data.path;
+        $("orgPdfCoverImg").src = URL.createObjectURL(f);
+        $("orgPdfCoverName").textContent = data.name || f.name;
+        $("orgPdfCoverMeta").textContent = `${data.width}×${data.height} px (1:1) • ${data.size_kb} KB • JPEG Q98 4:4:4`;
+        $("orgPdfCoverPreview").classList.remove("hidden");
+        msg.textContent = "Capa quadrada 1:1 pronta ✓";
+        notify("Capa quadrada 1:1 para PDFs preparada em máxima qualidade!");
+      } catch (e) {
+        msg.textContent = "";
+        notify(e.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function iniciarOrganizarPersonalizado() {
       const cid = $("orgSourceSelect").value;
       if (!cid) return notify("Selecione uma origem no Telegram.", "error");
       if ($("orgUseVideoCover").checked && !$("orgVideoCoverPath").value.trim()) {
         return notify("Escolha uma imagem ou informe o caminho local da nova capa dos vídeos.", "error");
+      }
+      if ($("orgUsePdfCover").checked && !$("orgPdfCoverPath").value.trim()) {
+        return notify("Escolha uma imagem ou informe o caminho local da capa quadrada dos PDFs.", "error");
       }
       const tid = $("orgTopicSelect").value;
       try {
@@ -10424,6 +10926,24 @@ GDRIVE_PAGE_HTML = r"""<!DOCTYPE html>
             video_cover: {
               enabled: $("orgUseVideoCover").checked,
               path: $("orgVideoCoverPath").value.trim(),
+            },
+            pdf_cover: {
+              enabled: $("orgUsePdfCover").checked,
+              path: $("orgPdfCoverPath").value.trim(),
+            },
+            org_style: {
+              strip_hashtags: $("orgCleanAll").checked,
+              strip_meta: $("orgCleanAll").checked,
+              send_lesson_tag: false,
+              video_icon: $("orgGdVideoIcon").value,
+              pdf_icon: $("orgGdPdfIcon").value,
+              separator: $("orgGdSeparator").value,
+              video_caption_mode: $("orgCustomTemplate").value.trim() ? "keep_clean" : "template",
+              video_caption_template: "{icon} {sep} {nome}",
+              video_caption_block_format: $("orgBlockFormat").value || "blockquote",
+              pdf_caption_mode: $("orgPdfEmptyCaption").checked ? "empty" : "template",
+              pdf_caption_template: "{icon} {sep} {nome}",
+              pdf_caption_block_format: $("orgBlockFormat").value || "none",
             },
           }),
         });

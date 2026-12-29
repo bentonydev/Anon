@@ -8,7 +8,9 @@ erros.log
 *.session
 *.session-journal
 
-# Cache Python / SO
+# Cache Python / Ambientes virtuais / SO
+venv/
+.venv/
 __pycache__/
 *.py[cod]
 .DS_Store

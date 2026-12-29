@@ -1824,6 +1824,12 @@ details.gd-details[open] summary {
   flex-shrink: 0;
 }
 
+.org-vcover-preview-img.square {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+}
+
 .org-vcover-meta {
   flex: 1;
   min-width: 0;
@@ -1863,4 +1869,62 @@ details.gd-details[open] summary {
 .topic-front-chip b {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* ======================== PERSONALIZADOR DE EMOJIS, ÍCONES E LEGENDAS (ORGANIZAR) ======================== */
+
+.emoji-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-sub);
+  margin-bottom: 10px;
+}
+
+.emoji-picker-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 4px;
+}
+
+.emoji-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.emoji-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  transform: translateY(-1px);
+}
+
+.icon-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.icon-grid-5 input {
+  text-align: center;
+  font-size: 14px;
+  padding: 7px 8px;
 }
